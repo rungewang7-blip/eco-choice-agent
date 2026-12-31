@@ -4,7 +4,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { getFactors } from './api/factors'
 import { getBenchmark } from './api/benchmark'
-import { benchmarkToScenario, compareWithReference } from './engine/benchmark'
+import { calculateReference, compareWithReference } from './engine/benchmark'
 import { suggestReductions } from './engine/suggestions'
 import { calculateScenario } from './engine/calculate'
 import { formatEmission, explainItem } from './engine/format'
@@ -147,17 +147,9 @@ const explanations = computed(() =>
 
 // Iteration 2 增量 C：用同一个计算引擎算出参考居民的结果。
 // 只有参考场景和当前因子是同一版本时才计算，避免拿不同版本的因子做比较。
-const referenceResult = computed(() => {
-  const data = referenceData.value
-  const inputs = benchmark.value?.scenario?.inputs
-  if (!data || !inputs || benchmark.value?.factorVersion !== data.factorVersion) return null
-
-  try {
-    return calculateScenario(benchmarkToScenario(inputs, data), data)
-  } catch {
-    return null
-  }
-})
+const referenceResult = computed(() =>
+  referenceData.value ? calculateReference(benchmark.value, referenceData.value) : null
+)
 
 const comparison = computed(() =>
   result.value && referenceResult.value
@@ -196,6 +188,7 @@ function unitOf(factorId: string): FactorUnit | '' {
       </p>
 
       <h2>Activities</h2>
+      <p><small>Enter yearly amounts for one person (for home energy, your share of the household).</small></p>
 
       <div
         v-for="(item, index) in scenario"
@@ -219,7 +212,7 @@ function unitOf(factorId: string): FactorUnit | '' {
         </label>
 
         <label>
-          Quantity ({{ unitOf(item.factorId) }})
+          Quantity per year ({{ unitOf(item.factorId) }})
           <input
             type="number"
             min="0"

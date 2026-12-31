@@ -1,7 +1,9 @@
 // 文件说明：Iteration 2 增量 C：把 /benchmark 的参考场景换算成活动列表，并与用户结果对比。
 // 纯函数：不访问界面或网络；计算本身仍交给 calculate.ts 的 calculateScenario。
+import { calculateScenario } from './calculate'
 import type {
   BenchmarkInputs,
+  BenchmarkResponse,
   CalculationResult,
   FactorsResponse,
   ReferenceComparison,
@@ -50,6 +52,21 @@ export function benchmarkToScenario(
   items.push(item(referenceData, 'gas', inputs.heatingKwh / inputs.householdSize))
   items.push(item(referenceData, 'paper', inputs.paperKg))
   return items
+}
+
+// 参考居民的结果。基准与当前因子不是同一版本、或无法计算时返回 null，避免混用不同版本。
+export function calculateReference(
+  benchmark: BenchmarkResponse | null,
+  referenceData: FactorsResponse
+): CalculationResult | null {
+  const inputs = benchmark?.scenario?.inputs
+  if (!inputs || benchmark?.factorVersion !== referenceData.factorVersion) return null
+
+  try {
+    return calculateScenario(benchmarkToScenario(inputs, referenceData), referenceData)
+  } catch {
+    return null
+  }
 }
 
 // 用户总量与参考总量的差值和百分比；参考值为 0 时百分比没有意义，返回 null。

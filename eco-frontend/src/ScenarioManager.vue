@@ -2,6 +2,7 @@
 // 文件说明：F4 场景管理界面：显示场景列表，处理新建、复制、改名、删除；计算仍由 ScenarioEditor 完成。
 import { ref, computed, onMounted } from 'vue'
 import ScenarioEditor from './ScenarioEditor.vue'
+import ScenarioComparison from './ScenarioComparison.vue'
 import {
   listScenarios,
   createScenario,
@@ -136,6 +137,8 @@ function save(id: number, inputs: ScenarioItem[], result: ScenarioResult) {
     :initial-items="current.inputs"
     @change="(inputs, result) => save(current!.id, inputs, result)"
   />
+
+  <ScenarioComparison v-if="scenarios.length" :scenarios="scenarios" />
 </template>
 
 <style scoped>

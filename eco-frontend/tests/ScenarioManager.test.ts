@@ -9,6 +9,12 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import ScenarioManager from '../src/ScenarioManager.vue'
 import { listScenarios, deleteAllScenarios } from '../src/storage/scenarios'
 
+// 对比图另有自己的测试；jsdom 不能画 canvas，这里用空的 Chart 代替。
+vi.mock('chart.js', () => ({
+  Chart: class { static register() {} destroy() {} },
+  BarController: {}, BarElement: {}, CategoryScale: {}, LinearScale: {}, Legend: {}, Tooltip: {}
+}))
+
 const referenceData = {
   factorVersion: '2026-10-f1',
   factors: [{

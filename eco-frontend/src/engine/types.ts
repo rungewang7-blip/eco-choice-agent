@@ -120,3 +120,11 @@ export interface SavedScenario {
   inputs: ScenarioItem[]
   result: ScenarioResult | null
 }
+
+// 14. F5：对比图里的一个场景；result 用当前因子重新计算，savedFactorVersion 是保存时的版本
+export interface ComparisonEntry {
+  id: number
+  name: string
+  savedFactorVersion: string | null
+  result: CalculationResult
+}

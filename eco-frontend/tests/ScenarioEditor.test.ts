@@ -101,7 +101,7 @@ describe('F3 ScenarioEditor', () => {
     await addActivity(wrapper)
     await wrapper.find('select').setValue('bus')
 
-    expect(wrapper.text()).toContain('Quantity (passenger.km)')
+    expect(wrapper.text()).toContain('Quantity per year (passenger.km)')
 
     wrapper.unmount()
   })
