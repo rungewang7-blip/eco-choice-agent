@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 文件说明：F4 场景管理界面：显示场景列表，处理新建、复制、改名、删除；计算仍由 ScenarioEditor 完成。
 import { ref, computed, nextTick, onMounted } from 'vue'
+import earth from './assets/earth.svg?no-inline'
 import ScenarioEditor from './ScenarioEditor.vue'
 import ScenarioComparison from './ScenarioComparison.vue'
 import {
@@ -11,6 +12,7 @@ import {
   deleteScenario,
   deleteAllScenarios
 } from './storage/scenarios'
+import { prefersReducedMotion, vReveal } from './reveal'
 import { clearComparisonState } from './storage/comparisonState'
 import type { SavedScenario, ScenarioItem, ScenarioResult } from './engine/types'
 
@@ -96,8 +98,7 @@ const fromComparison = ref(false)
 
 async function scrollTo(selector: string) {
   await nextTick()
-  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  document.querySelector(selector)?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth' })
+  document.querySelector(selector)?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
 
 function editFromComparison(id: number) {
@@ -115,14 +116,18 @@ function backToComparison() {
 <template>
   <header class="banner">
     <p class="bubble">Let's look at your everyday choices!</p>
-    <img src="./assets/earth.svg" alt="" width="388" height="220" />
+    <picture>
+      <!-- 图片里读不到"减少动画"的系统设置，所以在这里换成静止的地址 -->
+      <source media="(prefers-reduced-motion: reduce)" :srcset="`${earth}#still`" />
+      <img :src="earth" alt="" width="388" height="220" />
+    </picture>
     <h1>EcoChoice Carbon Calculator</h1>
     <p>Add your yearly activities in four categories:</p>
     <p><strong>Food</strong>, <strong>Transport</strong>, <strong>Home</strong> and <strong>Items</strong></p>
     <a class="start" href="#my-scenarios" @click="start">Start calculating</a>
   </header>
 
-  <div id="my-scenarios" class="card">
+  <div id="my-scenarios" v-reveal class="card">
     <h2>My Scenarios</h2>
     <p><small>Scenarios are saved automatically, only in this browser.</small></p>
 
@@ -133,7 +138,7 @@ function backToComparison() {
       <p v-if="scenarios.length === 0">No scenarios yet.</p>
 
       <ul v-else>
-        <li v-for="scenario in scenarios" :key="scenario.id">
+        <li v-for="scenario in scenarios" :key="scenario.id" class="appear">
           <button
             type="button"
             :aria-pressed="scenario.id === currentId"
@@ -233,6 +238,12 @@ function backToComparison() {
 
 .start:hover {
   background: var(--brand-dark);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bubble {
+    animation: appear 0.5s ease-out;
+  }
 }
 
 ul,

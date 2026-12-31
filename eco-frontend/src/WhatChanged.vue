@@ -115,6 +115,24 @@ b {
   border-radius: 0 3px 3px 0;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .axis i {
+    transform-origin: left;
+    animation: grow 0.5s ease-out;
+  }
+
+  .axis i.less {
+    transform-origin: right;
+  }
+}
+
+/* 从中线向两边长出 */
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 .axis i.less {
   right: 50%;
   left: auto;

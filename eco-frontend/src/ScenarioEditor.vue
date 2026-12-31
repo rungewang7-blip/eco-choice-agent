@@ -2,6 +2,7 @@
 <script setup lang="ts">
 // 文件说明：单场景编辑器：获取因子，接收用户输入并调用计算和格式化函数。
 import { ref, computed, onMounted, watch } from 'vue'
+import { vReveal } from './reveal'
 import CalculationSteps from './CalculationSteps.vue'
 import { getFactors } from './api/factors'
 import { getBenchmark } from './api/benchmark'
@@ -198,7 +199,7 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <main class="scenario-editor card">
+  <main v-reveal class="scenario-editor card">
     <p>Add activities to calculate this scenario's carbon footprint.</p>
 
     <p v-if="loading">Loading carbon factors...</p>
@@ -220,7 +221,7 @@ const rows = computed(() =>
       <div
         v-for="({ item, factor, units, conversion }, index) in rows"
         :key="index"
-        class="activity-row"
+        class="activity-row lift appear"
       >
         <label>
           Activity

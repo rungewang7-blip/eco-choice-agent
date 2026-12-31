@@ -2,6 +2,7 @@
 // 文件说明：F5 对比图：选择场景和 Baseline，依次显示结论、图表、差异和数据说明；规则在 engine/comparison.ts。
 import { ref, computed, onMounted, watch } from 'vue'
 import ComparisonChart from './ComparisonChart.vue'
+import { vReveal } from './reveal'
 import WhatChanged from './WhatChanged.vue'
 import { getFactors } from './api/factors'
 import { getBenchmark } from './api/benchmark'
@@ -104,7 +105,7 @@ const shortDifference = (percent: number) => describeDifference(percent).replace
 </script>
 
 <template>
-  <section id="comparison" class="comparison card">
+  <section id="comparison" v-reveal class="comparison card">
     <h2>Compare Scenarios</h2>
 
     <div v-if="loading" class="loading">
@@ -121,7 +122,7 @@ const shortDifference = (percent: number) => describeDifference(percent).replace
           Choose up to {{ MAX_COMPARED }} scenarios
           <small aria-live="polite">({{ entries.length }} selected)</small>
         </legend>
-        <label v-for="scenario in scenarios" :key="scenario.id" :class="{ chosen: selectedIds.includes(scenario.id) }">
+        <label v-for="scenario in scenarios" :key="scenario.id" class="pill" :class="{ chosen: selectedIds.includes(scenario.id) }">
           <input
             type="checkbox"
             :checked="selectedIds.includes(scenario.id)"
@@ -141,7 +142,7 @@ const shortDifference = (percent: number) => describeDifference(percent).replace
       </label>
 
       <template v-if="entries.length">
-        <div v-if="finding" class="finding" aria-live="polite">
+        <div v-if="finding" v-reveal class="finding" aria-live="polite">
           <!-- 结论换了内容时重新淡入，提示用户它变了 -->
           <div :key="`${finding.kind}-${finding.baseline.entry.id}-${finding.lowest?.entry.id}`" class="appear">
             <template v-if="finding.kind === 'reduction'">
@@ -220,7 +221,7 @@ const shortDifference = (percent: number) => describeDifference(percent).replace
             Compared with {{ baseline.entry.name }}, {{ formatEmission(baseline.entry.result.totalKgCO2e) }} kg CO₂e a year.
           </p>
 
-          <details v-for="{ entry, isLowest, isComplete, differenceKg, percent, missing } in others" :key="entry.id" class="scenario">
+          <details v-for="{ entry, isLowest, isComplete, differenceKg, percent, missing } in others" :key="entry.id" v-reveal class="scenario lift">
             <summary>
               <span class="name">{{ entry.name }} <span v-if="isLowest" class="tag">Lowest</span></span>
               <span class="difference" :class="{ lower: isComplete && differenceKg < 0 }">{{ differenceKg === 0 ? 'No difference' : formatDifference(differenceKg) }}</span>
@@ -331,7 +332,14 @@ input {
   border-color: transparent;
 }
 
-.views button[aria-pressed='true'] {
+/* 切换按钮在凹槽里，悬停时不上浮 */
+.views button:hover:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+
+.views button[aria-pressed='true'],
+.views button[aria-pressed='true']:hover:not(:disabled) {
   color: var(--text-h);
   background: var(--card);
   box-shadow: 0 1px 4px rgba(13, 69, 52, 0.2);
@@ -397,23 +405,6 @@ b {
 
 .edit {
   margin: 0 16px 16px;
-}
-
-.appear {
-  animation: appear 0.25s ease-out;
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .appear {
-    animation: none;
-  }
 }
 
 /* 每个场景一行，点开看 What changed */

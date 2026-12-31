@@ -11,6 +11,7 @@ import {
   Tooltip
 } from 'chart.js'
 import type { Plugin } from 'chart.js'
+import { prefersReducedMotion, vReveal } from './reveal'
 import { CATEGORY_SERIES, axisMaximum, canFitToBars, chartLabel, toDatasets } from './engine/comparison'
 import { formatEmission } from './engine/format'
 import type { CalculationResult, ComparisonEntry } from './engine/types'
@@ -39,19 +40,29 @@ const axisTarget = computed(() => axisMaximum(props.entries, isFitted.value ? nu
 // 图表实际显示的最大刻度
 const axisEnd = ref(0)
 
+// 图表第一次滚动到屏幕内时，柱子从 0 长起来
+let revealed = false
+function growBars() {
+  revealed = true
+  if (!chart) return
+  chart.reset()
+  chart.options.animation = GROW
+  chart.update()
+}
+
 // 点过的柱子；场景被取消勾选后自动消失
 const pickedId = ref<number | null>(null)
 const picked = computed(() => props.entries.find(entry => entry.id === pickedId.value))
 
-const media = (query: string) => window.matchMedia?.(query).matches ?? false
-const isTouch = media('(pointer: coarse)')
+const isTouch = window.matchMedia?.('(pointer: coarse)').matches ?? false
 
 let chart: Chart<'bar'> | undefined
+const GROW = { duration: 700, easing: 'easeOutQuart' } as const
 
 // 只改刻度、不重建图表，柱子会平滑变化；系统设置了减少动画时直接切换
 function updateAxis() {
   if (!chart) return
-  chart.options.animation = media('(prefers-reduced-motion: reduce)') ? false : { duration: 450 }
+  chart.options.animation = prefersReducedMotion() ? false : { duration: 450 }
   chart.options.scales!.y!.suggestedMax = axisTarget.value
   chart.update()
   axisEnd.value = chart.scales.y!.max
@@ -112,11 +123,18 @@ const overlay: Plugin<'bar'> = {
   }
 }
 
+// 换了场景时柱子重新长起；只是修改数量时直接更新，不会每次按键都播放
+let shownIds = ''
+
 // 数据变化后重画；flush: 'post' 保证 canvas 已经在页面上
 watch(() => [props.entries, props.reference, props.baselineId, canvas.value], () => {
   chart?.destroy()
   chart = undefined
   if (!canvas.value) return
+
+  const ids = props.entries.map(entry => entry.id).join()
+  const grow = revealed && ids !== shownIds && !prefersReducedMotion()
+  shownIds = ids
 
   chart = new Chart(canvas.value, {
     type: 'bar',
@@ -132,7 +150,7 @@ watch(() => [props.entries, props.reference, props.baselineId, canvas.value], ()
       }))
     },
     options: {
-      animation: false,
+      animation: grow ? GROW : false,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       scales: {
@@ -176,7 +194,7 @@ onBeforeUnmount(() => chart?.destroy())
       </span>
     </div>
 
-    <div class="chart" @click="onChartClick">
+    <div v-reveal="growBars" class="chart" @click="onChartClick">
       <canvas ref="canvas" role="img" aria-label="Stacked bar chart of the selected scenarios. The Table view has the same values."></canvas>
     </div>
 
