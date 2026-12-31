@@ -28,6 +28,7 @@
 | 2026-12-31 | Iteration 2 – F6 Item Catalog | I asked Claude to plan F6 from the specification and approved the full version with g, ml, km and count. | Claude wrote the unit conversion, the source line for each activity, two new food items (milk and eggs) in a new factor version, and the automated tests. The weight of one egg (58 g) is an assumption based on EU size M. |
 | 2026-12-31 | Iteration 2 – Fixes | I reported a loading error while testing and asked Claude to fix the remaining small issues. | Claude added a "Try again" button, corrected the "100% lower" wording, showed the disclaimer from the specification next to the results, updated dependencies with known vulnerabilities and added regression tests. |
 | 2026-12-31 | Iteration 2 – Chart Scale and Headings | I noticed that small scenarios were almost invisible in the chart and that the headings used mixed capitalisation, and asked Claude to fix both. I rejected the first version (an extra button) and asked for a double-click zoom with a label showing the axis range. | Claude built the double-click zoom, which also works by double-tap and keyboard, and changed the headings to title case. |
+| 2026-12-31 | Iteration 2 – Rate Limiting and README | I approved adding slowapi, which is listed in the specification, and asked Claude to write the missing README. | Claude added a per-IP limit to the API with automated tests, and wrote the README. The run instructions were tested on a clean copy of the project. |
 
 ## Reflection on AI Use
 
