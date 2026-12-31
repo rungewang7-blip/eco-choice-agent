@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // 文件说明：F5 对比图：选择场景和 Baseline，依次显示结论、图表、差异和数据说明；规则在 engine/comparison.ts。
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import ComparisonChart from './ComparisonChart.vue'
 import WhatChanged from './WhatChanged.vue'
 import { getFactors } from './api/factors'
 import { getBenchmark } from './api/benchmark'
+import { loadComparisonState, saveComparisonState } from './storage/comparisonState'
 import { calculateReference } from './engine/benchmark'
 import {
   MAX_COMPARED,
@@ -18,6 +19,10 @@ import { DISCLAIMER, describeDifference, formatDifference, formatEmission } from
 import type { BenchmarkResponse, ComparisonEntry, FactorsResponse, SavedScenario } from './engine/types'
 
 const props = defineProps<{ scenarios: SavedScenario[] }>()
+const emit = defineEmits<{ edit: [id: number] }>()
+
+// 刷新页面后恢复上次的选择
+const saved = loadComparisonState()
 
 const referenceData = ref<FactorsResponse | null>(null)
 const benchmark = ref<BenchmarkResponse | null>(null)
@@ -43,7 +48,7 @@ const comparable = computed<ComparisonEntry[]>(() => {
 })
 
 // 用户没有动过勾选框时，自动选前 4 个；动过之后完全按用户的选择。
-const chosen = ref<number[] | null>(null)
+const chosen = ref(saved.chosen)
 const entries = computed(() => {
   const ids = chosen.value
   return ids
@@ -85,7 +90,10 @@ const recalculated = computed(() =>
 const view = ref<'chart' | 'table'>('chart')
 
 // 用户选的 Baseline；没选过、或选的场景已不在对比里时，用第一个（最早建立的）场景
-const chosenBaseline = ref<number | null>(null)
+const chosenBaseline = ref(saved.baseline)
+watch([chosen, chosenBaseline], () =>
+  saveComparisonState({ chosen: chosen.value, baseline: chosenBaseline.value })
+)
 const rows = computed(() => compareWithBaseline(entries.value, chosenBaseline.value))
 const finding = computed(() => keyFinding(rows.value))
 const baseline = computed(() => rows.value.find(row => row.isBaseline))
@@ -96,10 +104,12 @@ const shortDifference = (percent: number) => describeDifference(percent).replace
 </script>
 
 <template>
-  <section class="comparison card">
+  <section id="comparison" class="comparison card">
     <h2>Compare Scenarios</h2>
 
-    <p v-if="loading">Loading comparison...</p>
+    <div v-if="loading" class="loading">
+      <p role="status">Loading comparison...</p>
+    </div>
     <template v-else-if="!referenceData">
       <p role="alert">Failed to load carbon factors</p>
       <button type="button" @click="load">Try again</button>
@@ -107,7 +117,10 @@ const shortDifference = (percent: number) => describeDifference(percent).replace
 
     <template v-else>
       <fieldset>
-        <legend>Choose up to {{ MAX_COMPARED }} scenarios</legend>
+        <legend>
+          Choose up to {{ MAX_COMPARED }} scenarios
+          <small aria-live="polite">({{ entries.length }} selected)</small>
+        </legend>
         <label v-for="scenario in scenarios" :key="scenario.id" :class="{ chosen: selectedIds.includes(scenario.id) }">
           <input
             type="checkbox"
@@ -129,37 +142,40 @@ const shortDifference = (percent: number) => describeDifference(percent).replace
 
       <template v-if="entries.length">
         <div v-if="finding" class="finding" aria-live="polite">
-          <template v-if="finding.kind === 'reduction'">
-            <p>Potential reduction</p>
-            <p class="saving">
-              <strong>{{ formatEmission(-finding.lowest.differenceKg) }}</strong> kg CO₂e a year
-            </p>
-            <p>
-              <b>{{ finding.lowest.entry.name }}</b> would be
-              {{ describeDifference(finding.lowest.percent ?? 0) }} your baseline,
-              <b>{{ finding.baseline.entry.name }}</b>.
-            </p>
-          </template>
-          <template v-else-if="finding.kind === 'single'">
-            <h3>{{ finding.baseline.entry.name }}: {{ formatEmission(finding.baseline.entry.result.totalKgCO2e) }} kg CO₂e a year</h3>
-            <p>Add a second scenario to see what would change.</p>
-          </template>
-          <template v-else-if="finding.kind === 'baselineLowest'">
-            <h3>{{ finding.baseline.entry.name }} is already the lowest</h3>
-            <p>None of the other complete scenarios has a lower footprint.</p>
-          </template>
-          <template v-else-if="finding.kind === 'same'">
-            <h3>No difference</h3>
-            <p>These scenarios have the same footprint.</p>
-          </template>
-          <template v-else-if="finding.kind === 'zeroBaseline'">
-            <h3>Your baseline has no emissions</h3>
-            <p>Every amount in {{ finding.baseline.entry.name }} is 0. Choose another baseline to compare.</p>
-          </template>
-          <template v-else>
-            <h3>No fair comparison yet</h3>
-            <p>The other scenarios have missing or zero activities. Check them below.</p>
-          </template>
+          <!-- 结论换了内容时重新淡入，提示用户它变了 -->
+          <div :key="`${finding.kind}-${finding.baseline.entry.id}-${finding.lowest?.entry.id}`" class="appear">
+            <template v-if="finding.kind === 'reduction'">
+              <p>Potential reduction</p>
+              <p class="saving">
+                <strong>{{ formatEmission(-finding.lowest.differenceKg) }}</strong> kg CO₂e a year
+              </p>
+              <p>
+                <b>{{ finding.lowest.entry.name }}</b> would be
+                {{ describeDifference(finding.lowest.percent ?? 0) }} your baseline,
+                <b>{{ finding.baseline.entry.name }}</b>.
+              </p>
+            </template>
+            <template v-else-if="finding.kind === 'single'">
+              <h3>{{ finding.baseline.entry.name }}: {{ formatEmission(finding.baseline.entry.result.totalKgCO2e) }} kg CO₂e a year</h3>
+              <p>Add a second scenario to see what would change.</p>
+            </template>
+            <template v-else-if="finding.kind === 'baselineLowest'">
+              <h3>{{ finding.baseline.entry.name }} is already the lowest</h3>
+              <p>None of the other complete scenarios has a lower footprint.</p>
+            </template>
+            <template v-else-if="finding.kind === 'same'">
+              <h3>No difference</h3>
+              <p>These scenarios have the same footprint.</p>
+            </template>
+            <template v-else-if="finding.kind === 'zeroBaseline'">
+              <h3>Your baseline has no emissions</h3>
+              <p>Every amount in {{ finding.baseline.entry.name }} is 0. Choose another baseline to compare.</p>
+            </template>
+            <template v-else>
+              <h3>No fair comparison yet</h3>
+              <p>The other scenarios have missing or zero activities. Check them below.</p>
+            </template>
+          </div>
         </div>
 
         <div class="chart-head">
@@ -220,7 +236,8 @@ const shortDifference = (percent: number) => describeDifference(percent).replace
               No activities in: {{ missing.join(', ') }}. The difference may be missing data, not a reduction.
             </p>
 
-            <WhatChanged :baseline="baseline.entry.result" :scenario="entry.result" :factors="referenceData.factors" />
+            <WhatChanged class="appear" :baseline="baseline.entry.result" :scenario="entry.result" :factors="referenceData.factors" />
+            <button type="button" class="edit" @click="emit('edit', entry.id)">Edit {{ entry.name }}</button>
           </details>
         </section>
 
@@ -239,7 +256,17 @@ const shortDifference = (percent: number) => describeDifference(percent).replace
         <p><small>{{ DISCLAIMER }}</small></p>
       </template>
 
-      <p v-else>Select a scenario with at least one activity.</p>
+      <div v-else class="empty">
+        <template v-if="comparable.length">
+          <h3>No scenario selected</h3>
+          <p>Select a scenario above to see its footprint.</p>
+        </template>
+        <template v-else>
+          <h3>Nothing to compare yet</h3>
+          <p>Add at least one activity to a scenario and it will appear here.</p>
+          <button type="button" @click="emit('edit', scenarios[0]!.id)">Add activities</button>
+        </template>
+      </div>
     </template>
   </section>
 </template>
@@ -346,6 +373,47 @@ b {
   font-size: 36px;
   font-weight: 800;
   line-height: 1.2;
+}
+
+/* 加载时先占好位置，内容出现时页面不会大幅跳动 */
+.loading {
+  min-height: 240px;
+}
+
+.empty {
+  padding: 24px 16px;
+  text-align: center;
+  border: 1px dashed var(--control-border);
+  border-radius: 14px;
+}
+
+.empty h3 {
+  margin: 0 0 4px;
+}
+
+.empty button {
+  margin-top: 14px;
+}
+
+.edit {
+  margin: 0 16px 16px;
+}
+
+.appear {
+  animation: appear 0.25s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appear {
+    animation: none;
+  }
 }
 
 /* 每个场景一行，点开看 What changed */

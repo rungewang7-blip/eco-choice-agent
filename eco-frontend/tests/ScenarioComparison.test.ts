@@ -74,6 +74,7 @@ function drawnReferenceValue() {
 
 beforeEach(() => {
   charts.length = 0
+  sessionStorage.clear()
   fetchMock = vi.fn(async (url: string) => ({
     ok: true,
     json: async () => url === '/factors' ? personas.referenceData : benchmark
@@ -234,12 +235,37 @@ describe('F5 ScenarioComparison', () => {
     expect(lastChart().data.labels).toEqual([['Plan 2', '(Baseline)'], ['Plan 3'], ['Plan 4'], ['Plan 5']])
   })
 
+  it('remembers the selection and the baseline after a reload', async () => {
+    const scenarios = [saved(1, 1000), saved(2, 2000), saved(3, 3000)]
+    await show(scenarios)
+    await boxes()[0]!.setValue(false)
+    await wrapper.find('.baseline-choice select').setValue(3)
+
+    wrapper.unmount()
+    await show(scenarios)
+    expect(checked()).toEqual([false, true, true])
+    expect(wrapper.find('.differences').text()).toContain('Compared with Plan 3')
+  })
+
+  it('asks for a selection when nothing is ticked, and opens a scenario for editing', async () => {
+    await show([saved(1, 1000), saved(2, 2000)])
+    expect(wrapper.find('legend').text()).toContain('(2 selected)')
+    await wrapper.find('.edit').trigger('click')
+    expect(wrapper.emitted('edit')).toEqual([[2]])
+
+    await boxes()[0]!.setValue(false)
+    await boxes()[1]!.setValue(false)
+    expect(wrapper.find('.empty').text()).toContain('No scenario selected')
+  })
+
   it('explains why an empty scenario cannot be selected', async () => {
     await show([saved(1, null)])
 
     expect(boxes()[0]!.element.disabled).toBe(true)
     expect(wrapper.text()).toContain('no activities yet')
-    expect(wrapper.text()).toContain('Select a scenario with at least one activity.')
+    expect(wrapper.text()).toContain('Nothing to compare yet')
+    await wrapper.find('.empty button').trigger('click')
+    expect(wrapper.emitted('edit')).toEqual([[1]])
     expect(charts).toHaveLength(0)
   })
 

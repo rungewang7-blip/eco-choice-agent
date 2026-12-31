@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 文件说明：F4 场景管理界面：显示场景列表，处理新建、复制、改名、删除；计算仍由 ScenarioEditor 完成。
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted } from 'vue'
 import ScenarioEditor from './ScenarioEditor.vue'
 import ScenarioComparison from './ScenarioComparison.vue'
 import {
@@ -11,6 +11,7 @@ import {
   deleteScenario,
   deleteAllScenarios
 } from './storage/scenarios'
+import { clearComparisonState } from './storage/comparisonState'
 import type { SavedScenario, ScenarioItem, ScenarioResult } from './engine/types'
 
 const scenarios = ref<SavedScenario[]>([])
@@ -81,12 +82,33 @@ function removeAll() {
   if (!window.confirm('Delete all scenarios? This cannot be undone.')) return
   return run(async () => {
     await deleteAllScenarios()
+    clearComparisonState()
     currentId.value = null
   })
 }
 
 function save(id: number, inputs: ScenarioItem[], result: ScenarioResult) {
   return run(() => updateScenario(id, { inputs, result }))
+}
+
+// 从对比页打开编辑，改完可以回到原来的位置；对比页一直在页面上，选择和展开状态不会丢。
+const fromComparison = ref(false)
+
+async function scrollTo(selector: string) {
+  await nextTick()
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  document.querySelector(selector)?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth' })
+}
+
+function editFromComparison(id: number) {
+  currentId.value = id
+  fromComparison.value = true
+  return scrollTo('.scenario-editor')
+}
+
+function backToComparison() {
+  fromComparison.value = false
+  return scrollTo('#comparison')
 }
 </script>
 
@@ -106,7 +128,8 @@ function save(id: number, inputs: ScenarioItem[], result: ScenarioResult) {
 
     <p v-if="error" role="alert">{{ error }}</p>
 
-    <template v-if="!loading">
+    <p v-if="loading" role="status">Loading your scenarios...</p>
+    <template v-else>
       <p v-if="scenarios.length === 0">No scenarios yet.</p>
 
       <ul v-else>
@@ -150,7 +173,11 @@ function save(id: number, inputs: ScenarioItem[], result: ScenarioResult) {
     @change="(inputs, result) => save(current!.id, inputs, result)"
   />
 
-  <ScenarioComparison v-if="scenarios.length" :scenarios="scenarios" />
+  <div v-if="current && fromComparison" class="back">
+    <button type="button" class="primary" @click="backToComparison">Back to comparison</button>
+  </div>
+
+  <ScenarioComparison v-if="scenarios.length" :scenarios="scenarios" @edit="editFromComparison" />
 </template>
 
 <style scoped>
@@ -224,6 +251,19 @@ label {
   flex: 1 1 240px;
   flex-direction: column;
   gap: 6px;
+}
+
+/* 编辑时一直停在屏幕下方，不用滚到最后才能返回 */
+.back {
+  position: sticky;
+  bottom: 16px;
+  z-index: 1;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.back button {
+  box-shadow: 0 4px 14px rgba(13, 69, 52, 0.3);
 }
 
 /* 当前场景用粗边框和粗体标出，不只靠颜色区分 */

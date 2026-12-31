@@ -11,7 +11,7 @@ import { listScenarios, deleteAllScenarios } from '../src/storage/scenarios'
 
 // 对比图另有自己的测试；jsdom 不能画 canvas，这里用空的 Chart 代替。
 vi.mock('chart.js', () => ({
-  Chart: class { static register() {} destroy() {} scales = { y: { max: 1 } } },
+  Chart: class { static register() {} destroy() {} update() {} scales = { y: { max: 1 } } },
   BarController: {}, BarElement: {}, CategoryScale: {}, LinearScale: {}, Legend: {}, Tooltip: {}
 }))
 
@@ -58,6 +58,7 @@ async function createWithBeef(quantity: string) {
 }
 
 beforeEach(async () => {
+  sessionStorage.clear()
   await deleteAllScenarios()
   fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => referenceData })
   vi.stubGlobal('fetch', fetchMock)
@@ -173,6 +174,35 @@ describe('F4 ScenarioManager', () => {
     await click('Delete all')
     await vi.waitFor(() => expect(wrapper.text()).toContain('No scenarios yet.'))
     expect(await listScenarios()).toEqual([])
+  })
+
+  it('opens a scenario from the comparison and offers the way back', async () => {
+    await open()
+    await createWithBeef('10')
+    await click('Duplicate')
+    await vi.waitFor(() => expect(nameInput().element.value).toBe('Scenario 1 (copy)'))
+    // 先切回第一个场景，再从对比页打开副本
+    await wrapper.findAll('button').find(b => b.text() === 'Scenario 1')!.trigger('click')
+    expect(nameInput().element.value).toBe('Scenario 1')
+    expect(wrapper.find('.back').exists()).toBe(false)
+
+    await vi.waitFor(() => expect(wrapper.find('.edit').exists()).toBe(true))
+    await click('Edit Scenario 1 (copy)')
+    expect(nameInput().element.value).toBe('Scenario 1 (copy)')
+
+    await click('Back to comparison')
+    expect(wrapper.find('.back').exists()).toBe(false)
+  })
+
+  it('Delete all also forgets the comparison selection', async () => {
+    await open()
+    await createWithBeef('10')
+    await vi.waitFor(() => expect(wrapper.find<HTMLInputElement>('fieldset input:enabled').exists()).toBe(true))
+    await wrapper.find('fieldset input').trigger('change')
+    expect(sessionStorage.length).toBe(1)
+    await click('Delete all')
+    await vi.waitFor(async () => expect(await listScenarios()).toHaveLength(0))
+    await vi.waitFor(() => expect(sessionStorage.length).toBe(0))
   })
 
   it('never sends scenario data to the server', async () => {
