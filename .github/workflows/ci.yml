@@ -3,7 +3,7 @@ name: EcoChoice CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, iteration-2]
   pull_request:
     branches: [main]
 
