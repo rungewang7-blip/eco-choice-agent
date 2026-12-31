@@ -1,16 +1,7 @@
 <script setup lang="ts">
-// 文件说明：F5 对比图：选择最多 4 个场景，用 Chart.js 画堆叠柱和基准线；数值来自 engine/comparison.ts。
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import {
-  Chart,
-  BarController,
-  BarElement,
-  CategoryScale,
-  LinearScale,
-  Legend,
-  Tooltip
-} from 'chart.js'
-import type { Plugin } from 'chart.js'
+// 文件说明：F5 对比图：选择场景和 Baseline，依次显示结论、图表、差异和数据说明；规则在 engine/comparison.ts。
+import { ref, computed, onMounted } from 'vue'
+import ComparisonChart from './ComparisonChart.vue'
 import WhatChanged from './WhatChanged.vue'
 import { getFactors } from './api/factors'
 import { getBenchmark } from './api/benchmark'
@@ -18,26 +9,19 @@ import { calculateReference } from './engine/benchmark'
 import {
   MAX_COMPARED,
   CATEGORY_SERIES,
-  axisMaximum,
-  canFitToBars,
   compareWithBaseline,
   keyFinding,
   toComparisonEntry,
-  toDatasets,
   toggleSelection
 } from './engine/comparison'
 import { DISCLAIMER, describeDifference, formatDifference, formatEmission } from './engine/format'
 import type { BenchmarkResponse, ComparisonEntry, FactorsResponse, SavedScenario } from './engine/types'
-
-// 只注册用到的部分，减小打包体积
-Chart.register(BarController, BarElement, CategoryScale, LinearScale, Legend, Tooltip)
 
 const props = defineProps<{ scenarios: SavedScenario[] }>()
 
 const referenceData = ref<FactorsResponse | null>(null)
 const benchmark = ref<BenchmarkResponse | null>(null)
 const loading = ref(true)
-const canvas = ref<HTMLCanvasElement | null>(null)
 
 async function load() {
   loading.value = true
@@ -91,67 +75,12 @@ const reference = computed(() =>
   referenceData.value ? calculateReference(benchmark.value, referenceData.value) : null
 )
 
-// 默认纵轴包含基准线；双击图表后放大到柱子的大小，再双击恢复。
-const fitted = ref(false)
-const canFit = computed(() => canFitToBars(entries.value, reference.value))
-const isFitted = computed(() => fitted.value && canFit.value)
-const axisTarget = computed(() =>
-  axisMaximum(entries.value, isFitted.value ? null : reference.value)
-)
-// 图表实际显示的最大刻度，写在图旁边的提示里
-const axisEnd = ref(0)
-
-const media = (query: string) => window.matchMedia?.(query).matches ?? false
-const gesture = media('(pointer: coarse)') ? 'Double-tap' : 'Double-click'
-
-function toggleScale() {
-  if (!canFit.value) return
-  fitted.value = !fitted.value
-  if (!chart) return
-
-  // 只改刻度、不重建图表，柱子会平滑变化；系统设置了减少动画时直接切换
-  chart.options.animation = media('(prefers-reduced-motion: reduce)') ? false : { duration: 450 }
-  chart.options.scales!.y!.suggestedMax = axisTarget.value
-  chart.update()
-  axisEnd.value = chart.scales.y!.max
-}
-
-// 手机浏览器不一定触发 dblclick，所以自己判断两次点击的间隔
-let lastClick = -Infinity
-function onChartClick(event: MouseEvent) {
-  const isDouble = event.timeStamp - lastClick < 400
-  lastClick = isDouble ? -Infinity : event.timeStamp
-  if (isDouble) toggleScale()
-}
-
 // 保存时用的因子版本和现在不同的场景
 const recalculated = computed(() =>
   entries.value.filter(entry =>
     entry.savedFactorVersion && entry.savedFactorVersion !== referenceData.value?.factorVersion
   )
 )
-
-// 基准线：Chart.js 没有自带，用一个小插件在对应刻度画虚线
-function referenceLine(totalKg: number): Plugin<'bar'> {
-  return {
-    id: 'referenceLine',
-    afterDatasetsDraw(chart) {
-      const { ctx, chartArea, scales } = chart
-      const y = scales.y!.getPixelForValue(totalKg)
-      // 放大后基准线在图的上方，不画
-      if (y < chartArea.top) return
-      ctx.save()
-      ctx.strokeStyle = '#444'
-      ctx.lineWidth = 1.5
-      ctx.setLineDash([6, 4])
-      ctx.beginPath()
-      ctx.moveTo(chartArea.left, y)
-      ctx.lineTo(chartArea.right, y)
-      ctx.stroke()
-      ctx.restore()
-    }
-  }
-}
 
 const view = ref<'chart' | 'table'>('chart')
 
@@ -164,57 +93,6 @@ const others = computed(() => rows.value.filter(row => !row.isBaseline))
 
 // 列表上方已写明和谁比，所以去掉句尾的 than / as
 const shortDifference = (percent: number) => describeDifference(percent).replace(/ (than|as)$/, '')
-
-const shortName = (name: string) => name.length > 14 ? `${name.slice(0, 13)}…` : name
-
-let chart: Chart<'bar'> | undefined
-
-// 数据变化后重画；flush: 'post' 保证 canvas 已经在页面上
-watch([entries, reference, canvas], () => {
-  chart?.destroy()
-  chart = undefined
-  if (!canvas.value) return
-
-  chart = new Chart(canvas.value, {
-    type: 'bar',
-    data: {
-      labels: entries.value.map(entry => shortName(entry.name)),
-      datasets: toDatasets(entries.value).map(dataset => ({
-        ...dataset,
-        maxBarThickness: 48,
-        borderColor: '#fff',
-        borderWidth: { top: 2 }
-      }))
-    },
-    options: {
-      animation: false,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      scales: {
-        x: { stacked: true, grid: { display: false } },
-        y: {
-          stacked: true,
-          beginAtZero: true,
-          suggestedMax: axisTarget.value,
-          title: { display: true, text: 'kg CO₂e per year' }
-        }
-      },
-      plugins: {
-        // 关掉点击图例隐藏类别，否则柱子总高会和总量不一致
-        legend: { position: 'bottom', labels: { boxWidth: 12 }, onClick: () => {} },
-        tooltip: {
-          callbacks: {
-            label: item => `${item.dataset.label}: ${formatEmission(item.parsed.y ?? 0)} kgCO₂e`
-          }
-        }
-      }
-    },
-    plugins: reference.value ? [referenceLine(reference.value.totalKgCO2e)] : []
-  })
-  axisEnd.value = chart.scales.y!.max
-}, { flush: 'post' })
-
-onBeforeUnmount(() => chart?.destroy())
 </script>
 
 <template>
@@ -291,20 +169,13 @@ onBeforeUnmount(() => chart?.destroy())
             <button type="button" :aria-pressed="view === 'table'" @click="view = 'table'">Table</button>
           </div>
         </div>
-        <div v-if="canFit" v-show="view === 'chart'" class="scale-row">
-          <!-- 也是按钮：键盘用户不能双击，可以按 Enter 切换 -->
-          <button type="button" class="scale" aria-live="polite" @click="toggleScale">
-            <Transition name="pop" mode="out-in">
-              <span :key="String(isFitted)">
-                <strong>0 – {{ axisEnd.toLocaleString('en-US') }} kg</strong>
-                {{ gesture }} chart to {{ isFitted ? 'reset' : 'zoom in' }}
-              </span>
-            </Transition>
-          </button>
-        </div>
-        <div v-show="view === 'chart'" class="chart" :class="{ zoomable: canFit }" @click="onChartClick">
-          <canvas ref="canvas" role="img" aria-label="Stacked bar chart of the selected scenarios. The Table view has the same values."></canvas>
-        </div>
+        <ComparisonChart
+          v-show="view === 'chart'"
+          :entries="entries"
+          :baseline-id="baseline?.entry.id ?? null"
+          :reference="reference"
+          :reference-label="benchmark?.label ?? ''"
+        />
 
         <div v-show="view === 'table'" class="table-wrap" tabindex="0" role="region" aria-label="Comparison values">
           <table>
@@ -326,17 +197,6 @@ onBeforeUnmount(() => chart?.destroy())
             </tbody>
           </table>
         </div>
-
-        <p v-if="reference" v-show="view === 'chart'">
-          <small>
-            {{ isFitted ? 'Reference (above this chart)' : 'Dashed line' }}:
-            {{ formatEmission(reference.totalKgCO2e) }} kgCO₂e.
-            {{ benchmark?.label }}.
-          </small>
-        </p>
-        <p v-else>
-          <small>No reference line: the reference is unavailable or uses a different factor version.</small>
-        </p>
 
         <section v-if="baseline && others.length" class="differences">
           <h3>What Changed</h3>
@@ -448,10 +308,6 @@ input {
   color: var(--text-h);
   background: var(--card);
   box-shadow: 0 1px 4px rgba(13, 69, 52, 0.2);
-}
-
-.scale-row {
-  margin-bottom: 8px;
 }
 
 .baseline-choice {
@@ -603,21 +459,6 @@ details summary {
   cursor: pointer;
 }
 
-/* Chart.js 按这个容器的大小画图 */
-.chart {
-  position: relative;
-  height: 320px;
-  overflow: hidden;
-}
-
-/* manipulation：iPhone 双击图表时不会放大整个页面 */
-.zoomable {
-  cursor: zoom-in;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
 .chart-head {
   display: flex;
   flex-wrap: wrap;
@@ -629,44 +470,6 @@ details summary {
 
 .chart-head h3 {
   margin: 0;
-}
-
-/* 当前坐标范围的小标签 */
-.scale {
-  padding: 6px 14px;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--text-h);
-  background: var(--bg);
-  border-color: var(--border);
-  border-radius: 999px;
-}
-
-.scale span {
-  display: inline-block;
-}
-
-.scale strong {
-  margin-right: 6px;
-  color: var(--brand);
-}
-
-.pop-enter-active,
-.pop-leave-active {
-  transition: opacity 0.15s, transform 0.15s;
-}
-
-.pop-enter-from,
-.pop-leave-to {
-  opacity: 0;
-  transform: scale(0.9);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pop-enter-active,
-  .pop-leave-active {
-    transition: none;
-  }
 }
 
 .table-wrap {

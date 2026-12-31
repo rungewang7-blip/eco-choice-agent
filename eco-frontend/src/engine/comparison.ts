@@ -54,6 +54,18 @@ export function toDatasets(entries: ComparisonEntry[]) {
   }))
 }
 
+// 图表横轴的名称：按单词分成最多两行，每行约 12 个字符，Baseline 再加一行标记。
+export function chartLabel(name: string, isBaseline: boolean): string[] {
+  const short = (text: string) => text.length > 12 ? `${text.slice(0, 11)}…` : text
+  const words = name.split(' ')
+  let first = words.shift()!
+  while (words.length && `${first} ${words[0]}`.length <= 12) first += ` ${words.shift()}`
+
+  const lines = [short(first)]
+  if (words.length) lines.push(short(words.join(' ')))
+  return isBaseline ? [...lines, '(Baseline)'] : lines
+}
+
 // 基准线比所有柱子都高时，才有必要把纵轴放大到柱子的大小。
 export function canFitToBars(entries: ComparisonEntry[], reference: CalculationResult | null): boolean {
   const highest = axisMaximum(entries, null)

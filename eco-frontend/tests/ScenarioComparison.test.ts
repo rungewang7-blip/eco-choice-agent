@@ -17,6 +17,9 @@ vi.mock('chart.js', () => ({
     static register() {}
     destroy() {}
     update() {}
+    draw() {}
+    // 假装点中了第二根柱子
+    getElementsAtEventForMode() { return [{ index: 1 }] }
     options: any
     constructor(_canvas: unknown, config: any) {
       this.options = config.options
@@ -53,7 +56,7 @@ async function show(scenarios: SavedScenario[]) {
   await flushPromises()
 }
 
-const boxes = () => wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
+const boxes = () => wrapper.findAll<HTMLInputElement>('fieldset input[type="checkbox"]')
 const checked = () => boxes().map(box => box.element.checked)
 const lastChart = () => charts[charts.length - 1]
 
@@ -90,7 +93,7 @@ describe('F5 ScenarioComparison', () => {
     expect(lastChart().type).toBe('bar')
     expect(lastChart().options.scales.x.stacked).toBe(true)
     expect(lastChart().options.scales.y.stacked).toBe(true)
-    expect(lastChart().data.labels).toEqual(['Plan 1', 'Plan 2'])
+    expect(lastChart().data.labels).toEqual([['Plan 1', '(Baseline)'], ['Plan 2']])
     // 手算：10000 × 0.16272 = 1627.2；20000 × 0.16272 = 3254.4
     const transport = lastChart().data.datasets[1].data
     expect(transport[0]).toBeCloseTo(1627.2, 6)
@@ -103,7 +106,7 @@ describe('F5 ScenarioComparison', () => {
     // 1000 × 0.16272 = 162.72，远小于参考值 6494.05
     await show([saved(1, 1000)])
     const axis = () => lastChart().options.scales.y.suggestedMax
-    const scale = () => wrapper.find('button.scale').text()
+    const scale = () => wrapper.find('.scale').text()
     const click = (timeStamp: number) => {
       const event = new MouseEvent('click', { bubbles: true })
       Object.defineProperty(event, 'timeStamp', { value: timeStamp })
@@ -112,7 +115,7 @@ describe('F5 ScenarioComparison', () => {
     }
     expect(axis()).toBeCloseTo(6494.05, 1)
     expect(wrapper.text()).toContain('Dashed line: 6,494.05 kgCO₂e')
-    expect(scale()).toContain('0 – 6,494')
+    expect(scale()).toMatch(/0 – 6,494.*Zoom in/)
 
     // 单击、或两次点击相隔太久，都不切换
     await click(1000)
@@ -124,14 +127,42 @@ describe('F5 ScenarioComparison', () => {
     expect(wrapper.text()).toContain('Reference (above this chart): 6,494.05 kgCO₂e')
     expect(charts).toHaveLength(1)
 
-    // 标签也是按钮，键盘用户可以切换
-    await wrapper.find('button.scale').trigger('click')
+    // 按钮和双击的作用相同
+    expect(scale()).toMatch(/0 – 162\.72 kg.*Reset zoom/)
+    await wrapper.find('.scale button').trigger('click')
     expect(axis()).toBeCloseTo(6494.05, 1)
   })
 
   it('offers no zoom when a bar is already higher than the reference', async () => {
     await show([saved(1, 50000)])
-    expect(wrapper.find('button.scale').exists()).toBe(false)
+    expect(wrapper.find('.scale button').exists()).toBe(false)
+  })
+
+  it('shows the values of a clicked bar and forgets it when the scenario is unticked', async () => {
+    await show([saved(1, 1000), saved(2, 2000)])
+    expect(wrapper.find('.picked').text()).toContain('a bar to see its values')
+
+    await wrapper.find('.chart').trigger('click')
+    expect(wrapper.find('.picked').text()).toContain('Plan 2: 325.44 kg')
+    expect(wrapper.find('.picked').text()).toContain('Transport 325.44')
+
+    await boxes()[1]!.setValue(false)
+    expect(wrapper.find('.picked').text()).toContain('a bar to see its values')
+  })
+
+  it('shows the reference line by default and can hide it', async () => {
+    await show([saved(1, 1000)])
+    const toggle = wrapper.find<HTMLInputElement>('.tools input')
+    expect(toggle.element.checked).toBe(true)
+
+    await toggle.setValue(false)
+    expect(lastChart().options.scales.y.suggestedMax).toBeCloseTo(162.72, 6)
+    expect(wrapper.text()).not.toContain('Dashed line')
+    expect(wrapper.find('.scale button').exists()).toBe(false)
+
+    await toggle.setValue(true)
+    expect(drawnReferenceValue()).toBeCloseTo(6494.05, 1)
+    expect(wrapper.text()).toContain('Dashed line: 6,494.05 kgCO₂e')
   })
 
   it('summarises the result and switches between chart and table', async () => {
@@ -160,9 +191,10 @@ describe('F5 ScenarioComparison', () => {
 
     const table = () => (wrapper.find('.table-wrap').element as HTMLElement).style.display
     expect(table()).toBe('none')
+    const drawn = charts.length
     await wrapper.findAll('.views button')[1]!.trigger('click')
     expect(table()).toBe('')
-    expect(charts).toHaveLength(1)
+    expect(charts).toHaveLength(drawn)
   })
 
   it('does not present an all-zero scenario as a reduction', async () => {
@@ -199,7 +231,7 @@ describe('F5 ScenarioComparison', () => {
     await boxes()[4]!.setValue(true)
     expect(checked()).toEqual([false, true, true, true, true])
     expect(boxes()[0]!.element.disabled).toBe(true)
-    expect(lastChart().data.labels).toEqual(['Plan 2', 'Plan 3', 'Plan 4', 'Plan 5'])
+    expect(lastChart().data.labels).toEqual([['Plan 2', '(Baseline)'], ['Plan 3'], ['Plan 4'], ['Plan 5']])
   })
 
   it('explains why an empty scenario cannot be selected', async () => {
@@ -228,7 +260,10 @@ describe('F5 ScenarioComparison', () => {
     }))
     await show([saved(1, 1000)])
 
-    expect(lastChart().plugins).toEqual([])
+    const getPixelForValue = vi.fn()
+    lastChart().plugins[0].afterDatasetsDraw({ ctx: {}, chartArea: {}, scales: { y: { getPixelForValue } } })
+    expect(getPixelForValue).not.toHaveBeenCalled()
+    expect(wrapper.find('.tools input').exists()).toBe(false)
     expect(wrapper.text()).toContain('No reference line')
   })
 
@@ -236,7 +271,7 @@ describe('F5 ScenarioComparison', () => {
     await show([saved(1, 1000), saved(2, 2000)])
     await wrapper.setProps({ scenarios: [saved(2, 3000)] })
 
-    expect(lastChart().data.labels).toEqual(['Plan 2'])
+    expect(lastChart().data.labels).toEqual([['Plan 2']])
     expect(lastChart().data.datasets[1].data[0]).toBeCloseTo(488.16, 6)
   })
 

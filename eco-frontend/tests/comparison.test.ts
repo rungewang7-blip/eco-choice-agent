@@ -4,6 +4,7 @@ import { calculateReference } from '../src/engine/benchmark'
 import {
   axisMaximum,
   canFitToBars,
+  chartLabel,
   compareWithBaseline,
   keyFinding,
   toComparisonEntry,
@@ -118,6 +119,15 @@ describe('F5 reference value', () => {
   it('is not available when the factor versions differ', () => {
     expect(calculateReference({ ...benchmark, factorVersion: 'other' }, referenceData)).toBeNull()
     expect(calculateReference(null, referenceData)).toBeNull()
+  })
+})
+
+describe('F5 chart labels', () => {
+  it('wraps long names and marks the baseline', () => {
+    expect(chartLabel('Plan 1', false)).toEqual(['Plan 1'])
+    expect(chartLabel('Take the train', true)).toEqual(['Take the', 'train', '(Baseline)'])
+    expect(chartLabel('Less red meat every single week', false)).toEqual(['Less red', 'meat every …'])
+    expect(chartLabel('Supercalifragilistic', false)).toEqual(['Supercalifr…'])
   })
 })
 
