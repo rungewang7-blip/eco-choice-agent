@@ -150,7 +150,7 @@ describe('F5 ScenarioComparison', () => {
     expect(wrapper.find('.finding').text()).toContain('Plan 1 would be 50% lower than your baseline, Plan 2.')
     expect(cards()).toHaveLength(1)
     expect(cards()[0]).toMatch(/^Plan 1 Lowest.*−162\.72 kg.*50% lower/)
-    expect(cards()[0]).toContain('Transport162.72 kg')
+    expect(cards()[0]).toMatch(/−162\.72 kg\s*2,000 → 1,000 km/)
     expect(wrapper.find('.differences').text()).toContain('Compared with Plan 2, 325.44 kg CO₂e a year.')
 
     // 顺序：场景选择 → 核心结论 → 图表 → 差异 → 数据依据

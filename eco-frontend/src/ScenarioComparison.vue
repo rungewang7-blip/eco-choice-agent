@@ -11,6 +11,7 @@ import {
   Tooltip
 } from 'chart.js'
 import type { Plugin } from 'chart.js'
+import WhatChanged from './WhatChanged.vue'
 import { getFactors } from './api/factors'
 import { getBenchmark } from './api/benchmark'
 import { calculateReference } from './engine/benchmark'
@@ -25,8 +26,8 @@ import {
   toDatasets,
   toggleSelection
 } from './engine/comparison'
-import { DISCLAIMER, describeDifference, formatEmission } from './engine/format'
-import type { BenchmarkResponse, Category, ComparisonEntry, FactorsResponse, SavedScenario } from './engine/types'
+import { DISCLAIMER, describeDifference, formatDifference, formatEmission } from './engine/format'
+import type { BenchmarkResponse, ComparisonEntry, FactorsResponse, SavedScenario } from './engine/types'
 
 // 只注册用到的部分，减小打包体积
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Legend, Tooltip)
@@ -163,12 +164,6 @@ const others = computed(() => rows.value.filter(row => !row.isBaseline))
 
 // 列表上方已写明和谁比，所以去掉句尾的 than / as
 const shortDifference = (percent: number) => describeDifference(percent).replace(/ (than|as)$/, '')
-
-const share = (entry: ComparisonEntry, key: Category) =>
-  entry.result.totalKgCO2e > 0 ? entry.result.categoryTotals[key] / entry.result.totalKgCO2e * 100 : 0
-
-const signed = (kg: number) =>
-  kg === 0 ? 'No difference' : `${kg < 0 ? '−' : '+'}${formatEmission(Math.abs(kg))} kg`
 
 const shortName = (name: string) => name.length > 14 ? `${name.slice(0, 13)}…` : name
 
@@ -344,7 +339,7 @@ onBeforeUnmount(() => chart?.destroy())
         </p>
 
         <section v-if="baseline && others.length" class="differences">
-          <h3>Differences</h3>
+          <h3>What Changed</h3>
           <p>
             Compared with {{ baseline.entry.name }}, {{ formatEmission(baseline.entry.result.totalKgCO2e) }} kg CO₂e a year.
           </p>
@@ -352,7 +347,7 @@ onBeforeUnmount(() => chart?.destroy())
           <details v-for="{ entry, isLowest, isComplete, differenceKg, percent, missing } in others" :key="entry.id" class="scenario">
             <summary>
               <span class="name">{{ entry.name }} <span v-if="isLowest" class="tag">Lowest</span></span>
-              <span class="difference" :class="{ lower: isComplete && differenceKg < 0 }">{{ signed(differenceKg) }}</span>
+              <span class="difference" :class="{ lower: isComplete && differenceKg < 0 }">{{ differenceKg === 0 ? 'No difference' : formatDifference(differenceKg) }}</span>
               <span class="detail">{{ formatEmission(entry.result.totalKgCO2e) }} kg CO₂e a year</span>
               <span class="detail">
                 <template v-if="!isComplete">Check inputs</template>
@@ -365,16 +360,7 @@ onBeforeUnmount(() => chart?.destroy())
               No activities in: {{ missing.join(', ') }}. The difference may be missing data, not a reduction.
             </p>
 
-            <ul class="categories">
-              <li v-for="series in CATEGORY_SERIES" :key="series.key">
-                <span>{{ series.label }}</span>
-                <!-- 颜色与图表相同，长度是占本场景总量的比例 -->
-                <span class="share" aria-hidden="true">
-                  <i :style="{ width: `${share(entry, series.key)}%`, background: series.color }"></i>
-                </span>
-                <b>{{ formatEmission(entry.result.categoryTotals[series.key]) }} kg</b>
-              </li>
-            </ul>
+            <WhatChanged :baseline="baseline.entry.result" :scenario="entry.result" :factors="referenceData.factors" />
           </details>
         </section>
 
@@ -506,7 +492,7 @@ b {
   line-height: 1.2;
 }
 
-/* 每个场景一行，点开看分类数值 */
+/* 每个场景一行，点开看 What changed */
 .differences {
   margin: 28px 0 20px;
 }
@@ -585,9 +571,8 @@ b {
   border-radius: 999px;
 }
 
-.scenario > p,
-.categories {
-  margin: 0 16px 14px;
+.scenario > p {
+  margin: 0 16px 10px;
 }
 
 .check {
@@ -596,36 +581,6 @@ b {
   color: #7a4b00;
   background: #fff6e3;
   border-radius: 8px;
-}
-
-.categories {
-  padding: 0;
-  font-size: 14px;
-  list-style: none;
-}
-
-.categories li {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) 84px;
-  gap: 12px;
-  align-items: center;
-  padding: 4px 0;
-}
-
-.categories b {
-  text-align: right;
-}
-
-.share {
-  height: 8px;
-  background: var(--bg);
-  border-radius: 4px;
-}
-
-.share i {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
 }
 
 .about {

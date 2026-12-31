@@ -28,6 +28,12 @@ export function formatEmission(value: number): string {
   })
 }
 
+// 带正负号的差值，例如 "−585.4 kg"、"+35.46 kg"
+export function formatDifference(kg: number): string {
+  const sign = kg === 0 ? '' : kg < 0 ? '−' : '+'
+  return `${sign}${formatEmission(Math.abs(kg))} kg`
+}
+
 // 与参考值的差距，例如 "85% lower than"。只有真正为 0 时才显示 100% lower，
 // 其余接近 100% 的情况写成 more than 99%，避免四舍五入造成误解。
 export function describeDifference(percent: number): string {
