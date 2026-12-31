@@ -294,3 +294,19 @@ code {
     border-right-color: var(--border);
   }
 }
+
+/* Iteration 2 移动端适配（阶段 1）：只在 600px 以下生效，桌面端不变。 */
+@media (max-width: 600px) {
+  /* 窄屏改为左对齐，去掉两侧竖线边框 */
+  #app {
+    text-align: left;
+    border-inline: none;
+  }
+
+  /* 标题缩小；行高用无单位数值，换行时不会重叠 */
+  h1 {
+    font-size: 28px;
+    line-height: 1.2;
+    margin: 16px 0;
+  }
+}

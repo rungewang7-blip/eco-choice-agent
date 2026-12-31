@@ -1,3 +1,4 @@
+// 文件说明：组件测试：检查编辑器输入、结果和错误反馈。
 
 /* @vitest-environment jsdom */
 
@@ -69,10 +70,15 @@ describe('F3 ScenarioEditor', () => {
 
     expect(wrapper.text()).toContain('2026-10-f1')
     expect(wrapper.text()).toContain('Add activity')
-    expect(fetchMock).toHaveBeenCalledOnce()
+    // Iteration 2 增量 C：另外会请求公开的 /benchmark；两次都是不带请求体的 GET。
+    expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(fetchMock).toHaveBeenCalledWith(
       '/factors'
     )
+    expect(fetchMock).toHaveBeenCalledWith('/benchmark')
+    for (const call of fetchMock.mock.calls) {
+      expect(call).toHaveLength(1)
+    }
 
     wrapper.unmount()
   })
@@ -177,10 +183,15 @@ expect(result).toContain('Transport: 1.04 kgCO₂e')
     await addActivity(wrapper)
     await wrapper.find('input').setValue('2')
 
-    expect(fetchMock).toHaveBeenCalledOnce()
+    // Iteration 2 增量 C：另外会请求公开的 /benchmark；两次都是不带请求体的 GET。
+    expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(fetchMock).toHaveBeenCalledWith(
       '/factors'
     )
+    expect(fetchMock).toHaveBeenCalledWith('/benchmark')
+    for (const call of fetchMock.mock.calls) {
+      expect(call).toHaveLength(1)
+    }
 
     wrapper.unmount()
   })

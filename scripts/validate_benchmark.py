@@ -1,19 +1,24 @@
+# 文件说明：作用：校验基准记录并标记质量状态。关系：被采集脚本和 publish_benchmark.py 调用。
+
 """PASS is a candidate under these rules, never a publication approval."""
 import math
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 
+# 判断来源地址是否为有效的 HTTPS URL。
 def https_url(value):
     parsed = urlparse(str(value or ''))
     return parsed.scheme == 'https' and bool(parsed.hostname) and not parsed.username
 
 
+# 检查记录质量并标记需要复核的问题。
 def validate_records(records):
     seen = set()
     results = []
     for original in records:
         row = dict(original)
+        # 提示：reject 是不合格原因；review 是需人工确认的原因。
         reject, review = [], []
         for field in ('indicator', 'unit', 'year', 'source_url', 'original_location',
                       'geography', 'population_basis', 'period', 'statistic', 'scope'):
@@ -27,11 +32,13 @@ def validate_records(records):
         year = str(row.get('year', ''))
         if not (year.isdigit() and 1900 <= int(year) <= datetime.now(timezone.utc).year):
             reject.append('invalid_year')
+        # 提示：用指标、年份和统计口径等字段组成去重键。
         key = tuple(str(row.get(k)) for k in ('indicator', 'year', 'geography',
                     'unit', 'population_basis', 'period', 'statistic', 'scope'))
         if key in seen:
             review.append('duplicate_or_conflicting_observation')
         seen.add(key)
+        # 提示：与全国、年度、人均口径不符的记录需要复核。
         requirements = {'geography': 'Ireland', 'population_basis': 'person',
                         'period': 'year', 'statistic': 'mean', 'scope': 'national'}
         for field, expected in requirements.items():
@@ -44,12 +51,14 @@ def validate_records(records):
             review.append('methodology_evidence_required')
         if not row.get('license'):
             review.append('reuse_terms_required')
+        # 提示：有拒绝原因优先 REJECT；否则有复核原因则 REVIEW；其余 PASS。
         row.update(status='REJECT' if reject else 'REVIEW' if review else 'PASS',
                    reasons=reject + review, extraction_valid=not bool(reject),
                    benchmark_candidate=not bool(reject or review),
                    human_approved=False)
         results.append(row)
     # All members of a duplicate group require review, including the first row.
+    # 提示：第二次分组也标记第一条重复记录，避免只标记后出现的记录。
     duplicate_keys = {}
     for row in results:
         key = tuple(str(row.get(k)) for k in ('indicator', 'year', 'geography',

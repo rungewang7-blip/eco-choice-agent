@@ -1,3 +1,4 @@
+// 文件说明：计算测试：检查 calculate.ts 的正常计算与异常输入。
 import { describe, it, expect } from 'vitest'
 import { calculateScenario } from '../src/engine/calculate'
 import type { FactorsResponse } from '../src/engine/types'

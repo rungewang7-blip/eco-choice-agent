@@ -1,3 +1,4 @@
+// 文件说明：精度测试：检查计算过程及格式化行为。
 import { describe, it, expect } from 'vitest'
 import { formatEmission } from '../src/engine/format'
 import { calculateScenario } from '../src/engine/calculate'

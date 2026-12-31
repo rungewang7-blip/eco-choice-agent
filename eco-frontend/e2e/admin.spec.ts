@@ -1,3 +1,4 @@
+// 文件说明：浏览器测试：使用模拟 API 验证管理页面交互，不证明真实外部数据可用。
 import {test,expect} from '@playwright/test'
 
 test('save waits for the API; create, update, dismiss and expiry work',async({page})=>{

@@ -1,0 +1,322 @@
+{
+  "note": "典型用户（personas）回归测试数据。借鉴 Nos Gestes Climat 的 personas 做法。预期值为手算结果（数量 × 因子），因子快照取自 data/factors.csv 2026-10-f1；因子换版本时须重新手算。",
+  "referenceData": {
+    "factorVersion": "2026-10-f1",
+    "factors": [
+      {
+        "id": "car",
+        "category": "transport",
+        "activity": "Petrol car (one occupant)",
+        "unit": "km",
+        "kgCO2ePerUnit": 0.16272,
+        "source": "DESNZ 2025; direct emissions; UK proxy for Ireland",
+        "sourceYear": 2025,
+        "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "bus",
+        "category": "transport",
+        "activity": "Average local bus",
+        "unit": "passenger.km",
+        "kgCO2ePerUnit": 0.10385,
+        "source": "DESNZ 2025; direct emissions; UK proxy for Ireland",
+        "sourceYear": 2025,
+        "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "rail",
+        "category": "transport",
+        "activity": "National rail",
+        "unit": "passenger.km",
+        "kgCO2ePerUnit": 0.03546,
+        "source": "DESNZ 2025; direct emissions; UK proxy for Ireland",
+        "sourceYear": 2025,
+        "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "flight",
+        "category": "transport",
+        "activity": "Short-haul economy with radiative forcing",
+        "unit": "passenger.km",
+        "kgCO2ePerUnit": 0.12576,
+        "source": "DESNZ 2025; direct emissions; UK proxy for Ireland",
+        "sourceYear": 2025,
+        "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "paper",
+        "category": "items",
+        "activity": "New paper",
+        "unit": "kg",
+        "kgCO2ePerUnit": 1.3450779,
+        "source": "DESNZ 2025 material use; primary paper; tonnes divided by 1000",
+        "sourceYear": 2025,
+        "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "electricity",
+        "category": "home",
+        "activity": "Irish electricity (CO2 only proxy)",
+        "unit": "kWh",
+        "kgCO2ePerUnit": 0.1978,
+        "source": "SEAI 2025 provisional; domestic generation and losses; excludes imported generation emissions",
+        "sourceYear": 2025,
+        "sourceUrl": "https://www.seai.ie/data-and-insights/seai-statistics/conversion-factors",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "gas",
+        "category": "home",
+        "activity": "Natural gas GCV (CO2 only proxy)",
+        "unit": "kWh",
+        "kgCO2ePerUnit": 0.1835,
+        "source": "SEAI 2025 provisional; combustion CO2 only",
+        "sourceYear": 2025,
+        "sourceUrl": "https://www.seai.ie/data-and-insights/seai-statistics/conversion-factors",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "beef",
+        "category": "food",
+        "activity": "Beef (beef herd)",
+        "unit": "kg",
+        "kgCO2ePerUnit": 99.48,
+        "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
+        "sourceYear": 2018,
+        "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "chicken",
+        "category": "food",
+        "activity": "Poultry Meat",
+        "unit": "kg",
+        "kgCO2ePerUnit": 9.87,
+        "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
+        "sourceYear": 2018,
+        "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "tofu",
+        "category": "food",
+        "activity": "Tofu",
+        "unit": "kg",
+        "kgCO2ePerUnit": 3.16,
+        "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
+        "sourceYear": 2018,
+        "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "rice",
+        "category": "food",
+        "activity": "Rice",
+        "unit": "kg",
+        "kgCO2ePerUnit": 4.45,
+        "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
+        "sourceYear": 2018,
+        "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
+        "factorVersion": "2026-10-f1"
+      },
+      {
+        "id": "vegetables",
+        "category": "food",
+        "activity": "Brassicas",
+        "unit": "kg",
+        "kgCO2ePerUnit": 0.51,
+        "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
+        "sourceYear": 2018,
+        "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
+        "factorVersion": "2026-10-f1"
+      }
+    ]
+  },
+  "personas": [
+    {
+      "id": "benchmark-resident",
+      "description": "benchmark.json 三口之家中的一人：开车 20 km/天 × 230 天不分摊；用电 4513 kWh、供暖 12636 kWh（假设全为天然气）按 3 人分摊；饮食 365 kg 按基准比例；纸 5 kg 算个人。",
+      "scenario": [
+        {
+          "factorId": "car",
+          "quantity": 4600,
+          "unit": "km"
+        },
+        {
+          "factorId": "electricity",
+          "quantity": 1504.33,
+          "unit": "kWh"
+        },
+        {
+          "factorId": "gas",
+          "quantity": 4212,
+          "unit": "kWh"
+        },
+        {
+          "factorId": "beef",
+          "quantity": 36.5,
+          "unit": "kg"
+        },
+        {
+          "factorId": "chicken",
+          "quantity": 36.5,
+          "unit": "kg"
+        },
+        {
+          "factorId": "tofu",
+          "quantity": 36.5,
+          "unit": "kg"
+        },
+        {
+          "factorId": "rice",
+          "quantity": 109.5,
+          "unit": "kg"
+        },
+        {
+          "factorId": "vegetables",
+          "quantity": 146,
+          "unit": "kg"
+        },
+        {
+          "factorId": "paper",
+          "quantity": 5,
+          "unit": "kg"
+        }
+      ],
+      "expected": {
+        "totalKgCO2e": 6494.05,
+        "categoryTotals": {
+          "food": 4668.35,
+          "transport": 748.51,
+          "home": 1070.46,
+          "items": 6.73
+        }
+      }
+    },
+    {
+      "id": "bus-commuting-student",
+      "description": "住宿舍、坐公交和火车的学生，饮食以素食为主，不坐飞机。",
+      "scenario": [
+        {
+          "factorId": "bus",
+          "quantity": 3000,
+          "unit": "passenger.km"
+        },
+        {
+          "factorId": "rail",
+          "quantity": 800,
+          "unit": "passenger.km"
+        },
+        {
+          "factorId": "electricity",
+          "quantity": 1000,
+          "unit": "kWh"
+        },
+        {
+          "factorId": "gas",
+          "quantity": 1500,
+          "unit": "kWh"
+        },
+        {
+          "factorId": "chicken",
+          "quantity": 10,
+          "unit": "kg"
+        },
+        {
+          "factorId": "tofu",
+          "quantity": 30,
+          "unit": "kg"
+        },
+        {
+          "factorId": "rice",
+          "quantity": 80,
+          "unit": "kg"
+        },
+        {
+          "factorId": "vegetables",
+          "quantity": 200,
+          "unit": "kg"
+        },
+        {
+          "factorId": "paper",
+          "quantity": 3,
+          "unit": "kg"
+        }
+      ],
+      "expected": {
+        "totalKgCO2e": 1468.5,
+        "categoryTotals": {
+          "food": 651.5,
+          "transport": 339.92,
+          "home": 473.05,
+          "items": 4.04
+        }
+      }
+    },
+    {
+      "id": "driving-frequent-flyer",
+      "description": "开车上班、经常坐短途航班的上班族，饮食肉类较多。",
+      "scenario": [
+        {
+          "factorId": "car",
+          "quantity": 12000,
+          "unit": "km"
+        },
+        {
+          "factorId": "flight",
+          "quantity": 4000,
+          "unit": "passenger.km"
+        },
+        {
+          "factorId": "electricity",
+          "quantity": 1500,
+          "unit": "kWh"
+        },
+        {
+          "factorId": "gas",
+          "quantity": 4000,
+          "unit": "kWh"
+        },
+        {
+          "factorId": "beef",
+          "quantity": 50,
+          "unit": "kg"
+        },
+        {
+          "factorId": "chicken",
+          "quantity": 40,
+          "unit": "kg"
+        },
+        {
+          "factorId": "rice",
+          "quantity": 60,
+          "unit": "kg"
+        },
+        {
+          "factorId": "vegetables",
+          "quantity": 80,
+          "unit": "kg"
+        },
+        {
+          "factorId": "paper",
+          "quantity": 8,
+          "unit": "kg"
+        }
+      ],
+      "expected": {
+        "totalKgCO2e": 9173.74,
+        "categoryTotals": {
+          "food": 5676.6,
+          "transport": 2455.68,
+          "home": 1030.7,
+          "items": 10.76
+        }
+      }
+    }
+  ]
+}

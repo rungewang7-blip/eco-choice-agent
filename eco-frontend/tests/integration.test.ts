@@ -1,3 +1,4 @@
+// 文件说明：集成测试：检查参考因子数据与计算逻辑如何配合。
 import { describe, it, expect, vi } from 'vitest'
 import { getFactors } from '../src/api/factors'
 import { calculateScenario } from '../src/engine/calculate'

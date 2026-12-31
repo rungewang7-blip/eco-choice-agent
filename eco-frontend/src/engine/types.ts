@@ -1,3 +1,4 @@
+// 文件说明：数据类型：描述因子、用户输入和计算结果，供计算与界面使用。
 // F2 - Calculation Engine data types
 
 // 1. Categories supported by the F1 API
@@ -15,6 +16,7 @@ export type FactorUnit =
   | 'kWh'
 
 // 3. One emission factor returned by F1
+// 类型只在编译时检查；API 返回内容仍可能需要运行时校验。
 export interface Factor {
   id: string
   category: Category
@@ -34,6 +36,7 @@ export interface FactorsResponse {
 }
 
 // 5. One activity entered by the user
+// 用户活动通过 factorId 关联参考因子，并保存数量和单位。
 export interface ScenarioItem {
   factorId: string
   quantity: number
@@ -55,4 +58,48 @@ export interface CalculationResult {
   items: CalculationItem[]
   categoryTotals: Record<Category, number>
   totalKgCO2e: number
+}
+
+// 8. Iteration 2 增量 C：GET /benchmark 返回的参考场景（只列出前端用到的字段）
+// inputs 是“高层输入”（每天开车公里数、饮食类型等），要先换算成 ScenarioItem[] 再计算。
+export interface BenchmarkInputs {
+  transportMode: string
+  kmPerDay: number
+  travelDays: number
+  flightKm: number
+  diet: string
+  foodKgPerDay: number
+  electricityKwh: number
+  heatingKwh: number
+  householdSize: number
+  paperKg: number
+}
+
+export interface BenchmarkResponse {
+  status: string
+  label: string
+  factorVersion: string
+  scenario: { inputs: BenchmarkInputs }
+}
+
+// 9. 用户结果与参考结果的差值；percent 为正表示高于参考值
+export interface ReferenceComparison {
+  differenceKg: number
+  percent: number
+}
+
+// 10. Iteration 2 增量 D（F9 简化版）：一条替换规则，“把 from 换成 to，数量不变”
+export interface SuggestionRule {
+  from: string
+  to: string
+  text: string
+}
+
+// 11. 一条建议：对第 index 项活动套用 rule 后，一年可少排 savingKg
+export interface Suggestion {
+  index: number
+  rule: SuggestionRule
+  quantity: number
+  unit: FactorUnit
+  savingKg: number
 }

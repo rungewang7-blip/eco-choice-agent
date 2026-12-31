@@ -1,3 +1,4 @@
+// 文件说明：校验测试：检查排放因子、非有限数和溢出处理。
 import { describe, it, expect } from 'vitest'
 import { calculateScenario } from '../src/engine/calculate'
 import type { FactorsResponse } from '../src/engine/types'

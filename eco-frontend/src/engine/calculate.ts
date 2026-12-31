@@ -1,3 +1,4 @@
+// 文件说明：计算引擎：被 ScenarioEditor 调用，使用 types.ts 定义的数据结构。
 import type {
   Category,
   FactorsResponse,
@@ -6,13 +7,16 @@ import type {
   CalculationResult
 } from './types'
 
+// 面试：这是纯计算函数；不访问界面、数据库或网络。
 export function calculateScenario(
   scenario: ScenarioItem[],
   referenceData: FactorsResponse
 ): CalculationResult {
 
+  // 每次调用都创建新的明细和汇总，避免沿用上次结果。
   const items: CalculationItem[] = []
 
+  // Record 要求每个类别都有数字；没有活动的类别也保持 0。
   const categoryTotals: Record<Category, number> = {
     food: 0,
     transport: 0,
@@ -26,11 +30,13 @@ export function calculateScenario(
   for (const activity of scenario) {
 
     // Check quantity
+    // NaN、无穷大和负数无效；0 是允许的。
     if (!Number.isFinite(activity.quantity) || activity.quantity < 0) {
       throw new Error('Invalid quantity')
     }
 
     // Find emission factor from F1 data
+    // find 按 ID 找第一个因子；找不到返回 undefined。
     const factor = referenceData.factors.find(
       factor => factor.id === activity.factorId
     )
@@ -40,6 +46,7 @@ export function calculateScenario(
     }
 
     // Check unit
+    // 数量单位必须与因子单位一致；此处没有自动单位换算。
     if (activity.unit !== factor.unit) {
       throw new Error('Wrong unit')
     }
@@ -53,8 +60,10 @@ export function calculateScenario(
     }
 
     // Calculate emissions
+    // 排放 = 输入数量 × 因子；输入应已对应所需统计周期，此处不自动年化。
     const emission = activity.quantity * factor.kgCO2ePerUnit
 
+    // 有限数相乘也可能溢出为 Infinity，所以计算后再次检查。
     if (!Number.isFinite(emission)) {
       throw new Error('Invalid emission')
     }
@@ -69,6 +78,7 @@ export function calculateScenario(
     })
 
     // Add emissions to totals
+    // 分别累加分类和总量；计算中不提前舍入。
     categoryTotals[factor.category] += emission
     totalKgCO2e += emission
 
@@ -82,6 +92,7 @@ export function calculateScenario(
   }
 
   return {
+    // 返回因子版本，帮助识别结果使用的数据；场景持久化是另一个功能。
     factorVersion: referenceData.factorVersion,
     items: items,
     categoryTotals: categoryTotals,

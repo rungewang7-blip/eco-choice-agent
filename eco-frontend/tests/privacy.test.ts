@@ -1,3 +1,4 @@
+// 文件说明：隐私相关测试：检查测试场景中的数据发送行为。
 import { describe, it, expect, vi } from 'vitest'
 import { getFactors } from '../src/api/factors'
 import { calculateScenario } from '../src/engine/calculate'

@@ -1,16 +1,21 @@
+# 文件说明：作用：保存数据并生成质量报告。关系：由 collect_benchmark.py 调用。
+
 import json
 from collections import Counter
 from pathlib import Path
 
 
+# 将数据写入 JSON 文件。
 def write_json(path, value):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(json.dumps(value, ensure_ascii=False, indent=2,
                                     allow_nan=False) + '\n', encoding='utf-8')
 
 
+# 生成并保存质量报告。
 def generate_report(report, directory):
     directory = Path(directory)
+    # 提示：Counter 按状态统计记录数；PASS 仍不等于人工批准。
     report['counts'] = {s: Counter(r['status'] for r in report['records'])[s]
                         for s in ('PASS', 'REVIEW', 'REJECT')}
     write_json(directory / 'quality_report.json', report)
