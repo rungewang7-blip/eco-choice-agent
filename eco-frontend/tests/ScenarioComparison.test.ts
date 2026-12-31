@@ -140,16 +140,23 @@ describe('F5 ScenarioComparison', () => {
     // 默认 Baseline 是第一个场景；它已经最低
     expect(wrapper.find('.finding').text()).toContain('Plan 1 is already the lowest')
     // 162.72 是 325.44 的一半
-    const cards = () => wrapper.findAll('ul.summary li').map(card => card.text().replace(/\s+/g, ' '))
-    expect(cards()[1]).toContain('+162.72 kg (100% higher than baseline)')
+    const cards = () => wrapper.findAll('details.scenario').map(card => card.text().replace(/\s+/g, ' '))
+    expect(cards()).toHaveLength(1)
+    expect(cards()[0]).toMatch(/^Plan 2.*\+162\.72 kg.*100% higher/)
 
     // 换成 Plan 2：所有差值都改为相对 Plan 2
     await wrapper.find('.baseline-choice select').setValue(2)
     expect(wrapper.find('.finding').text()).toMatch(/Potential reduction\s*162\.72 kg CO₂e a year/)
     expect(wrapper.find('.finding').text()).toContain('Plan 1 would be 50% lower than your baseline, Plan 2.')
-    expect(cards()[0]).toContain('Lowest')
-    expect(cards()[0]).toContain('−162.72 kg (50% lower than baseline)')
-    expect(cards()[1]).toContain('Baseline')
+    expect(cards()).toHaveLength(1)
+    expect(cards()[0]).toMatch(/^Plan 1 Lowest.*−162\.72 kg.*50% lower/)
+    expect(cards()[0]).toContain('Transport162.72 kg')
+    expect(wrapper.find('.differences').text()).toContain('Compared with Plan 2, 325.44 kg CO₂e a year.')
+
+    // 顺序：场景选择 → 核心结论 → 图表 → 差异 → 数据依据
+    const order = ['fieldset', '.finding', '.chart', '.differences', '.about']
+    const elements = [...wrapper.element.querySelectorAll(order.join(','))]
+    expect(elements.map(element => order.findIndex(selector => element.matches(selector)))).toEqual([0, 1, 2, 3, 4])
 
     const table = () => (wrapper.find('.table-wrap').element as HTMLElement).style.display
     expect(table()).toBe('none')
@@ -161,7 +168,7 @@ describe('F5 ScenarioComparison', () => {
   it('does not present an all-zero scenario as a reduction', async () => {
     await show([saved(1, 1000), saved(2, 0)])
     expect(wrapper.find('.finding').text()).toContain('No fair comparison yet')
-    const card = wrapper.findAll('ul.summary li')[1]!.text()
+    const card = wrapper.find('details.scenario').text()
     expect(card).toContain('Every amount is 0')
     expect(card).not.toContain('Lowest')
     expect(card).not.toContain('%')
@@ -169,13 +176,15 @@ describe('F5 ScenarioComparison', () => {
 
   it('uses the first remaining scenario when the baseline is unticked or deleted', async () => {
     await show([saved(1, 1000), saved(2, 2000), saved(3, 3000)])
-    const baseline = () => wrapper.find('li.baseline .name').text()
+    const baseline = () => wrapper.find<HTMLSelectElement>('.baseline-choice select').element.selectedOptions[0]!.text
     await wrapper.find('.baseline-choice select').setValue(3)
     expect(baseline()).toBe('Plan 3')
     await boxes()[2]!.trigger('change')
     expect(baseline()).toBe('Plan 1')
-    await wrapper.setProps({ scenarios: [saved(2, 2000), saved(3, 3000)] })
-    expect(baseline()).toBe('Plan 2')
+    await boxes()[2]!.trigger('change')
+    expect(baseline()).toBe('Plan 3')
+    await wrapper.setProps({ scenarios: [saved(1, 1000), saved(2, 2000)] })
+    expect(baseline()).toBe('Plan 1')
   })
 
   it('selects four scenarios at most and disables the fifth', async () => {

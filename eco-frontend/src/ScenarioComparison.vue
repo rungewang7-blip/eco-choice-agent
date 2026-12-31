@@ -26,7 +26,7 @@ import {
   toggleSelection
 } from './engine/comparison'
 import { DISCLAIMER, describeDifference, formatEmission } from './engine/format'
-import type { BenchmarkResponse, ComparisonEntry, FactorsResponse, SavedScenario } from './engine/types'
+import type { BenchmarkResponse, Category, ComparisonEntry, FactorsResponse, SavedScenario } from './engine/types'
 
 // 只注册用到的部分，减小打包体积
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Legend, Tooltip)
@@ -158,6 +158,14 @@ const view = ref<'chart' | 'table'>('chart')
 const chosenBaseline = ref<number | null>(null)
 const rows = computed(() => compareWithBaseline(entries.value, chosenBaseline.value))
 const finding = computed(() => keyFinding(rows.value))
+const baseline = computed(() => rows.value.find(row => row.isBaseline))
+const others = computed(() => rows.value.filter(row => !row.isBaseline))
+
+// 列表上方已写明和谁比，所以去掉句尾的 than / as
+const shortDifference = (percent: number) => describeDifference(percent).replace(/ (than|as)$/, '')
+
+const share = (entry: ComparisonEntry, key: Category) =>
+  entry.result.totalKgCO2e > 0 ? entry.result.categoryTotals[key] / entry.result.totalKgCO2e * 100 : 0
 
 const signed = (kg: number) =>
   kg === 0 ? 'No difference' : `${kg < 0 ? '−' : '+'}${formatEmission(Math.abs(kg))} kg`
@@ -240,15 +248,49 @@ onBeforeUnmount(() => chart?.destroy())
 
       <label v-if="entries.length > 1" class="baseline-choice">
         <b>Baseline</b>
-        <select :value="rows.find(row => row.isBaseline)?.entry.id" @change="chosenBaseline = Number(($event.target as HTMLSelectElement).value)">
+        <select :value="baseline?.entry.id" @change="chosenBaseline = Number(($event.target as HTMLSelectElement).value)">
           <option v-for="entry in entries" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
         </select>
         <small>All differences are measured against it.</small>
       </label>
 
       <template v-if="entries.length">
+        <div v-if="finding" class="finding" aria-live="polite">
+          <template v-if="finding.kind === 'reduction'">
+            <p>Potential reduction</p>
+            <p class="saving">
+              <strong>{{ formatEmission(-finding.lowest.differenceKg) }}</strong> kg CO₂e a year
+            </p>
+            <p>
+              <b>{{ finding.lowest.entry.name }}</b> would be
+              {{ describeDifference(finding.lowest.percent ?? 0) }} your baseline,
+              <b>{{ finding.baseline.entry.name }}</b>.
+            </p>
+          </template>
+          <template v-else-if="finding.kind === 'single'">
+            <h3>{{ finding.baseline.entry.name }}: {{ formatEmission(finding.baseline.entry.result.totalKgCO2e) }} kg CO₂e a year</h3>
+            <p>Add a second scenario to see what would change.</p>
+          </template>
+          <template v-else-if="finding.kind === 'baselineLowest'">
+            <h3>{{ finding.baseline.entry.name }} is already the lowest</h3>
+            <p>None of the other complete scenarios has a lower footprint.</p>
+          </template>
+          <template v-else-if="finding.kind === 'same'">
+            <h3>No difference</h3>
+            <p>These scenarios have the same footprint.</p>
+          </template>
+          <template v-else-if="finding.kind === 'zeroBaseline'">
+            <h3>Your baseline has no emissions</h3>
+            <p>Every amount in {{ finding.baseline.entry.name }} is 0. Choose another baseline to compare.</p>
+          </template>
+          <template v-else>
+            <h3>No fair comparison yet</h3>
+            <p>The other scenarios have missing or zero activities. Check them below.</p>
+          </template>
+        </div>
+
         <div class="chart-head">
-          <h3>Annual Emissions per Person (kg CO₂e)</h3>
+          <h3>Annual Emissions per Person <span class="unit">(kg CO₂e)</span></h3>
           <div class="views" role="group" aria-label="Show as">
             <button type="button" :aria-pressed="view === 'chart'" @click="view = 'chart'">Chart</button>
             <button type="button" :aria-pressed="view === 'table'" @click="view = 'table'">Table</button>
@@ -294,82 +336,52 @@ onBeforeUnmount(() => chart?.destroy())
           <small>
             {{ isFitted ? 'Reference (above this chart)' : 'Dashed line' }}:
             {{ formatEmission(reference.totalKgCO2e) }} kgCO₂e.
-            {{ benchmark?.label }} (status: {{ benchmark?.status }}).
+            {{ benchmark?.label }}.
           </small>
         </p>
         <p v-else>
           <small>No reference line: the reference is unavailable or uses a different factor version.</small>
         </p>
 
-        <div v-if="finding" class="finding" aria-live="polite">
-          <template v-if="finding.kind === 'reduction'">
-            <p>Potential reduction</p>
-            <p class="saving">
-              <strong>{{ formatEmission(-finding.lowest.differenceKg) }}</strong> kg CO₂e a year
-            </p>
-            <p>
-              <b>{{ finding.lowest.entry.name }}</b> would be
-              {{ describeDifference(finding.lowest.percent ?? 0) }} your baseline,
-              <b>{{ finding.baseline.entry.name }}</b>.
-            </p>
-          </template>
-          <template v-else-if="finding.kind === 'single'">
-            <h3>{{ finding.baseline.entry.name }}: {{ formatEmission(finding.baseline.entry.result.totalKgCO2e) }} kg CO₂e a year</h3>
-            <p>Add a second scenario to see what would change.</p>
-          </template>
-          <template v-else-if="finding.kind === 'baselineLowest'">
-            <h3>{{ finding.baseline.entry.name }} is already the lowest</h3>
-            <p>None of the other complete scenarios has a lower footprint.</p>
-          </template>
-          <template v-else-if="finding.kind === 'same'">
-            <h3>No difference</h3>
-            <p>These scenarios have the same footprint.</p>
-          </template>
-          <template v-else-if="finding.kind === 'zeroBaseline'">
-            <h3>Your baseline has no emissions</h3>
-            <p>Every amount in {{ finding.baseline.entry.name }} is 0. Choose another baseline to compare.</p>
-          </template>
-          <template v-else>
-            <h3>No fair comparison yet</h3>
-            <p>The other scenarios have missing or zero activities. Check them below.</p>
-          </template>
-        </div>
+        <section v-if="baseline && others.length" class="differences">
+          <h3>Differences</h3>
+          <p>
+            Compared with {{ baseline.entry.name }}, {{ formatEmission(baseline.entry.result.totalKgCO2e) }} kg CO₂e a year.
+          </p>
 
-        <ul class="summary">
-          <li v-for="{ entry, isBaseline, isLowest, differenceKg, percent, missing, top } in rows" :key="entry.id" :class="{ baseline: isBaseline }">
-            <span class="name">{{ entry.name }}</span>
-            <span v-if="rows.length > 1 && (isBaseline || isLowest)" class="tags">
-              <span v-if="isBaseline" class="tag dark">Baseline</span>
-              <span v-if="isLowest" class="tag">Lowest</span>
-            </span>
-            <span class="amount"><strong>{{ formatEmission(entry.result.totalKgCO2e) }}</strong> kg CO₂e</span>
-            <span v-if="!isBaseline" class="difference">
-              {{ signed(differenceKg) }}
-              <template v-if="percent !== null && differenceKg !== 0 && top && !missing.length">
-                ({{ describeDifference(percent) }} baseline)
-              </template>
-            </span>
-            <!-- 颜色与图表相同；准确数值在 Table 里，所以对读屏软件隐藏 -->
-            <span class="share" aria-hidden="true">
-              <template v-for="series in CATEGORY_SERIES" :key="series.key">
-                <i
-                  v-if="entry.result.categoryTotals[series.key] > 0"
-                  :style="{ flexGrow: entry.result.categoryTotals[series.key] / entry.result.totalKgCO2e, background: series.color }"
-                ></i>
-              </template>
-            </span>
-            <span v-if="top" class="detail">{{ top.percent >= 99.5 && top.percent < 100 ? 'Over 99' : Math.round(top.percent) }}% {{ top.label }}</span>
-            <span v-if="!top" class="check">Every amount is 0, so this is not counted as the lowest scenario.</span>
-            <span v-else-if="missing.length" class="check">
+          <details v-for="{ entry, isLowest, isComplete, differenceKg, percent, missing } in others" :key="entry.id" class="scenario">
+            <summary>
+              <span class="name">{{ entry.name }} <span v-if="isLowest" class="tag">Lowest</span></span>
+              <span class="difference" :class="{ lower: isComplete && differenceKg < 0 }">{{ signed(differenceKg) }}</span>
+              <span class="detail">{{ formatEmission(entry.result.totalKgCO2e) }} kg CO₂e a year</span>
+              <span class="detail">
+                <template v-if="!isComplete">Check inputs</template>
+                <template v-else-if="percent !== null && differenceKg !== 0">{{ shortDifference(percent) }}</template>
+              </span>
+            </summary>
+
+            <p v-if="entry.result.totalKgCO2e === 0" class="check">Every amount is 0, so this is not counted as the lowest scenario.</p>
+            <p v-else-if="missing.length" class="check">
               No activities in: {{ missing.join(', ') }}. The difference may be missing data, not a reduction.
-            </span>
-          </li>
-        </ul>
+            </p>
 
-        <details>
+            <ul class="categories">
+              <li v-for="series in CATEGORY_SERIES" :key="series.key">
+                <span>{{ series.label }}</span>
+                <!-- 颜色与图表相同，长度是占本场景总量的比例 -->
+                <span class="share" aria-hidden="true">
+                  <i :style="{ width: `${share(entry, series.key)}%`, background: series.color }"></i>
+                </span>
+                <b>{{ formatEmission(entry.result.categoryTotals[series.key]) }} kg</b>
+              </li>
+            </ul>
+          </details>
+        </section>
+
+        <details class="about">
           <summary>About this data</summary>
           <p><b>Baseline</b>: the scenario you choose. All differences and percentages use it.</p>
-          <p><b>Reference resident</b>: the dashed line in the chart, an illustrative resident. It is not used for the differences.</p>
+          <p><b>Reference resident</b>: the dashed line in the chart, an illustrative resident. It is not used for the differences (status: {{ benchmark?.status ?? 'unavailable' }}).</p>
           <p><b>Lowest</b>: the smallest total among complete scenarios. Scenarios with only zeros or missing categories are left out.</p>
           <p>All values use factor version {{ referenceData.factorVersion }} and yearly amounts for one person.</p>
           <p v-for="entry in recalculated" :key="entry.id">
@@ -392,7 +404,7 @@ fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 16px 0 24px;
+  margin: 12px 0 16px;
   padding: 0;
   border: 0;
 }
@@ -461,7 +473,6 @@ input {
   flex-wrap: wrap;
   gap: 6px 12px;
   align-items: center;
-  margin-bottom: 24px;
 }
 
 .baseline-choice select {
@@ -474,8 +485,8 @@ b {
 
 /* 核心结论 */
 .finding {
-  margin: 24px 0 16px;
-  padding: 18px 20px;
+  margin: 20px 0 28px;
+  padding: 16px 20px;
   background: var(--bg);
   border-radius: 14px;
 }
@@ -495,36 +506,78 @@ b {
   line-height: 1.2;
 }
 
-/* 每个场景一张小卡片 */
-ul.summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin: 16px 0;
-  padding: 0;
-  list-style: none;
+/* 每个场景一行，点开看分类数值 */
+.differences {
+  margin: 28px 0 20px;
 }
 
-ul.summary li {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
+.differences h3 {
+  margin: 0;
+}
+
+.differences > p,
+.detail {
+  font-size: 14px;
+}
+
+.scenario {
+  margin-top: 10px;
   border: 1px solid var(--border);
   border-radius: 14px;
 }
 
-ul.summary li.baseline {
-  border-color: var(--text-h);
+.scenario summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 12px 40px 12px 16px;
+  font-weight: 400;
+  color: var(--text);
+  list-style: none;
+  border-radius: 14px;
 }
 
-.tags {
-  display: flex;
-  gap: 6px;
+.scenario summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 右边的箭头 */
+.scenario summary::after {
+  position: absolute;
+  top: calc(50% - 7px);
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--brand);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: '';
+}
+
+.scenario[open] summary::after {
+  top: calc(50% - 2px);
+  transform: rotate(-135deg);
+}
+
+.name,
+.difference {
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.difference,
+.difference ~ .detail:last-child {
+  text-align: right;
+}
+
+.difference.lower {
+  color: var(--brand);
 }
 
 .tag {
-  padding: 1px 10px;
+  display: inline-block;
+  padding: 0 10px;
   font-size: 13px;
   font-weight: 600;
   color: var(--brand);
@@ -532,61 +585,60 @@ ul.summary li.baseline {
   border-radius: 999px;
 }
 
-.tag.dark {
-  color: #fff;
-  background: var(--text-h);
-  border-color: var(--text-h);
+.scenario > p,
+.categories {
+  margin: 0 16px 14px;
 }
 
-.name {
-  font-weight: 600;
-  color: var(--text-h);
-}
-
-.amount strong {
-  font-size: 28px;
-  font-weight: 800;
-  color: var(--text-h);
-}
-
-.share {
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  margin-top: auto;
-}
-
-/* 很小的类别也至少看得见一点颜色 */
-.share i {
-  flex: 1 0 4px;
-  border-radius: 2px;
-}
-
-.detail,
-.difference,
 .check {
+  padding: 8px 12px;
   font-size: 14px;
-}
-
-.difference {
-  font-weight: 600;
-  color: var(--text-h);
-}
-
-.check {
-  padding: 8px 10px;
   color: #7a4b00;
   background: #fff6e3;
   border-radius: 8px;
 }
 
-details {
+.categories {
+  padding: 0;
+  font-size: 14px;
+  list-style: none;
+}
+
+.categories li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 84px;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.categories b {
+  text-align: right;
+}
+
+.share {
+  height: 8px;
+  background: var(--bg);
+  border-radius: 4px;
+}
+
+.share i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.about {
   margin: 16px 0;
 }
 
-details p {
+.about p {
   margin-top: 8px;
   font-size: 14px;
+}
+
+.unit {
+  white-space: nowrap;
 }
 
 details summary {
