@@ -4,8 +4,8 @@ import { calculateReference } from '../src/engine/benchmark'
 import {
   axisMaximum,
   canFitToBars,
-  extremes,
-  summarize,
+  compareWithBaseline,
+  keyFinding,
   toComparisonEntry,
   toDatasets,
   toggleSelection
@@ -131,29 +131,64 @@ describe('F5 summary below the chart', () => {
   const low = entry(2, [{ factorId: 'beef', quantity: 5, unit: 'kg' }, { factorId: 'car', quantity: 1000, unit: 'km' }])
   const zero = entry(3, [{ factorId: 'beef', quantity: 0, unit: 'kg' }])
 
-  it('shows how much more each scenario emits than the lowest one', () => {
-    const [first, second] = summarize([high, low])
-    expect(first!.extraKg).toBeCloseTo(334.68, 6)
-    expect(first!.top).toEqual({ label: 'Food', percent: 100 })
-    expect(second!.extraKg).toBe(0)
+  const kind = (entries: ReturnType<typeof entry>[], baselineId: number | null) =>
+    keyFinding(compareWithBaseline(entries, baselineId))?.kind
+
+  it('measures every difference against the chosen baseline', () => {
+    // 660.12 - 994.8 = -334.68，占 994.8 的 -33.64%；反过来是 +50.70%
+    const [first, second] = compareWithBaseline([high, low], 1)
+    expect(first).toMatchObject({ isBaseline: true, differenceKg: 0, percent: 0, isLowest: false })
+    expect(second!.differenceKg).toBeCloseTo(-334.68, 6)
+    expect(second!.percent).toBeCloseTo(-33.64, 2)
+    expect(second!.isLowest).toBe(true)
     // 497.4 / 660.12 = 75.35%
+    expect(second!.top).toMatchObject({ label: 'Food' })
     expect(second!.top!.percent).toBeCloseTo(75.35, 2)
-    expect(summarize([zero])[0]!.top).toBeNull()
+
+    const reversed = compareWithBaseline([high, low], 2)
+    expect(reversed[0]!.differenceKg).toBeCloseTo(334.68, 6)
+    expect(reversed[0]!.percent).toBeCloseTo(50.70, 2)
   })
 
-  it('names the lowest and the highest scenario', () => {
-    const result = extremes([high, low])!
-    expect(result.lowest.id).toBe(2)
-    expect(result.highest.id).toBe(1)
-    expect(result.differenceKg).toBeCloseTo(334.68, 6)
-    // -334.68 / 994.8 = -33.64%
-    expect(result.percent).toBeCloseTo(-33.64, 2)
+  it('falls back to the first scenario when the baseline is not selected', () => {
+    expect(compareWithBaseline([high, low], null)[0]!.isBaseline).toBe(true)
+    expect(compareWithBaseline([high, low], 99)[0]!.isBaseline).toBe(true)
+    expect(compareWithBaseline([], 1)).toEqual([])
   })
 
-  it('has no verdict for one scenario or equal totals', () => {
-    expect(extremes([])).toBeNull()
-    expect(extremes([high])).toBeNull()
-    expect(extremes([high, { ...high, id: 9 }])).toBeNull()
-    expect(extremes([zero, { ...zero, id: 9 }])).toBeNull()
+  it('never calls an all-zero scenario the lowest', () => {
+    const rows = compareWithBaseline([high, zero], 1)
+    expect(rows.map(row => row.isLowest)).toEqual([false, false])
+    expect(kind([high, zero], 1)).toBe('incomplete')
+    // 有另一个完整的场景时，最低的是它，不是 0
+    const foodOnly = entry(4, [{ factorId: 'beef', quantity: 1, unit: 'kg' }])
+    expect(compareWithBaseline([high, zero, foodOnly], 1).map(row => row.isLowest)).toEqual([false, false, true])
+  })
+
+  it('treats a category without activities as missing, but an entered 0 as a real 0', () => {
+    // low 有交通，high 没有任何交通活动
+    const noTransport = entry(5, [{ factorId: 'beef', quantity: 1, unit: 'kg' }])
+    const zeroTransport = entry(6, [{ factorId: 'beef', quantity: 1, unit: 'kg' }, { factorId: 'car', quantity: 0, unit: 'km' }])
+    const rows = compareWithBaseline([low, noTransport, zeroTransport], 2)
+    expect(rows.map(row => row.missing)).toEqual([[], ['Transport'], []])
+    expect(rows.map(row => row.isLowest)).toEqual([false, false, true])
+    expect(kind([low, noTransport], 2)).toBe('incomplete')
+  })
+
+  it('shows no percentage against a baseline of 0', () => {
+    const rows = compareWithBaseline([zero, high], 3)
+    expect(rows[1]!.differenceKg).toBeCloseTo(994.8, 6)
+    expect(rows[1]!.percent).toBeNull()
+    expect(kind([zero, high], 3)).toBe('zeroBaseline')
+  })
+
+  it('distinguishes equal scenarios, a lowest baseline and a reduction', () => {
+    const inGrams = entry(7, [{ factorId: 'beef', quantity: 10000, unit: 'g' }])
+    expect(kind([high], null)).toBe('single')
+    expect(kind([high, inGrams], 1)).toBe('same')
+    expect(compareWithBaseline([high, inGrams], 1)[1]!.differenceKg).toBe(0)
+    expect(kind([high, low], 1)).toBe('reduction')
+    expect(kind([low, { ...low, id: 8, result: { ...low.result, totalKgCO2e: 700 } }], 2)).toBe('baselineLowest')
+    expect(keyFinding([])).toBeNull()
   })
 })

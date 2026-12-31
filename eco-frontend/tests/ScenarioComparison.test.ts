@@ -137,17 +137,45 @@ describe('F5 ScenarioComparison', () => {
   it('summarises the result and switches between chart and table', async () => {
     await show([saved(1, 1000), saved(2, 2000)])
 
+    // 默认 Baseline 是第一个场景；它已经最低
+    expect(wrapper.find('.finding').text()).toContain('Plan 1 is already the lowest')
     // 162.72 是 325.44 的一半
-    expect(wrapper.find('.verdict').text()).toBe('Plan 1 is 50% lower than Plan 2, a difference of 162.72 kg CO₂e a year.')
-    const cards = wrapper.findAll('ul.summary li').map(card => card.text())
-    expect(cards[0]).toContain('Lowest')
-    expect(cards[1]).toContain('+162.72 kg')
+    const cards = () => wrapper.findAll('ul.summary li').map(card => card.text().replace(/\s+/g, ' '))
+    expect(cards()[1]).toContain('+162.72 kg (100% higher than baseline)')
+
+    // 换成 Plan 2：所有差值都改为相对 Plan 2
+    await wrapper.find('.baseline-choice select').setValue(2)
+    expect(wrapper.find('.finding').text()).toMatch(/Potential reduction\s*162\.72 kg CO₂e a year/)
+    expect(wrapper.find('.finding').text()).toContain('Plan 1 would be 50% lower than your baseline, Plan 2.')
+    expect(cards()[0]).toContain('Lowest')
+    expect(cards()[0]).toContain('−162.72 kg (50% lower than baseline)')
+    expect(cards()[1]).toContain('Baseline')
 
     const table = () => (wrapper.find('.table-wrap').element as HTMLElement).style.display
     expect(table()).toBe('none')
     await wrapper.findAll('.views button')[1]!.trigger('click')
     expect(table()).toBe('')
     expect(charts).toHaveLength(1)
+  })
+
+  it('does not present an all-zero scenario as a reduction', async () => {
+    await show([saved(1, 1000), saved(2, 0)])
+    expect(wrapper.find('.finding').text()).toContain('No fair comparison yet')
+    const card = wrapper.findAll('ul.summary li')[1]!.text()
+    expect(card).toContain('Every amount is 0')
+    expect(card).not.toContain('Lowest')
+    expect(card).not.toContain('%')
+  })
+
+  it('uses the first remaining scenario when the baseline is unticked or deleted', async () => {
+    await show([saved(1, 1000), saved(2, 2000), saved(3, 3000)])
+    const baseline = () => wrapper.find('li.baseline .name').text()
+    await wrapper.find('.baseline-choice select').setValue(3)
+    expect(baseline()).toBe('Plan 3')
+    await boxes()[2]!.trigger('change')
+    expect(baseline()).toBe('Plan 1')
+    await wrapper.setProps({ scenarios: [saved(2, 2000), saved(3, 3000)] })
+    expect(baseline()).toBe('Plan 2')
   })
 
   it('selects four scenarios at most and disables the fifth', async () => {

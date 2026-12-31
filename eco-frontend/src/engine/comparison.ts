@@ -65,27 +65,63 @@ export function axisMaximum(entries: ComparisonEntry[], reference: CalculationRe
   return Math.max(reference?.totalKgCO2e ?? 0, ...entries.map(entry => entry.result.totalKgCO2e))
 }
 
-// 图下方卡片的数据：比最低的场景多多少，以及哪个类别最多（总量为 0 时没有）。
-export function summarize(entries: ComparisonEntry[]) {
-  const lowest = Math.min(...entries.map(entry => entry.result.totalKgCO2e))
-  return entries.map(entry => {
-    const { totalKgCO2e: total, categoryTotals } = entry.result
+// 差值小于这个数就算相同（例如 500 g 和 0.5 kg 换算时的浮点误差）
+const SAME_KG = 1e-6
+
+// 每个场景与 Baseline 的比较。所有差值和百分比都相对 Baseline，与参考居民、最低场景无关。
+// baselineId 不在列表里时（取消勾选或已删除），用第一个场景。
+export function compareWithBaseline(entries: ComparisonEntry[], baselineId: number | null) {
+  const baseline = entries.find(entry => entry.id === baselineId) ?? entries[0]
+  if (!baseline) return []
+
+  const baselineKg = baseline.result.totalKgCO2e
+  const rows = entries.map(entry => {
+    const { totalKgCO2e: total, categoryTotals, items } = entry.result
+    const difference = total - baselineKg
+    const differenceKg = Math.abs(difference) < SAME_KG ? 0 : difference
     const top = [...CATEGORY_SERIES].sort((a, b) => categoryTotals[b.key] - categoryTotals[a.key])[0]!
+    // Baseline 有排放、而这个场景一项活动都没有的类别，可能是漏填。明确填 0 的不算。
+    const missing = CATEGORY_SERIES
+      .filter(({ key }) =>
+        baseline.result.categoryTotals[key] > 0 && !items.some(item => item.category === key)
+      )
+      .map(({ label }) => label)
+
     return {
       entry,
-      extraKg: total - lowest,
+      isBaseline: entry === baseline,
+      differenceKg,
+      // Baseline 为 0 时百分比没有意义
+      percent: baselineKg > 0 ? differenceKg / baselineKg * 100 : null,
+      missing,
+      // 全部是 0、或可能漏填的场景，不参加"最低"的评选
+      isComplete: total > 0 && missing.length === 0,
       top: total > 0 ? { label: top.label, percent: categoryTotals[top.key] / total * 100 } : null
     }
   })
+
+  // 至少两个完整的场景、而且有高低之分时，才有"最低"
+  const totals = rows.filter(row => row.isComplete).map(row => row.entry.result.totalKgCO2e)
+  const lowestKg = Math.min(...totals)
+  const hasLowest = Math.max(...totals) - lowestKg >= SAME_KG
+  return rows.map(row => ({
+    ...row,
+    isLowest: hasLowest && row.isComplete && row.entry.result.totalKgCO2e - lowestKg < SAME_KG
+  }))
 }
 
-// 最低和最高的场景；不到两个场景、或总量都一样时没有结论，返回 null。
-export function extremes(entries: ComparisonEntry[]) {
-  const sorted = [...entries].sort((a, b) => a.result.totalKgCO2e - b.result.totalKgCO2e)
-  const lowest = sorted[0]
-  const highest = sorted[sorted.length - 1]
-  if (!lowest || !highest) return null
-  const differenceKg = highest.result.totalKgCO2e - lowest.result.totalKgCO2e
-  if (differenceKg <= 0) return null
-  return { lowest, highest, differenceKg, percent: -differenceKg / highest.result.totalKgCO2e * 100 }
+export type ComparisonRow = ReturnType<typeof compareWithBaseline>[number]
+
+// 核心结论属于哪种情况；文字由界面决定。
+export function keyFinding(rows: ComparisonRow[]) {
+  const baseline = rows.find(row => row.isBaseline)
+  if (!baseline) return null
+  if (rows.length === 1) return { kind: 'single' as const, baseline }
+  if (!baseline.isComplete) return { kind: 'zeroBaseline' as const, baseline }
+  if (rows.filter(row => row.isComplete).length < 2) return { kind: 'incomplete' as const, baseline }
+
+  const lowest = rows.find(row => row.isLowest)
+  if (!lowest) return { kind: 'same' as const, baseline }
+  if (baseline.isLowest) return { kind: 'baselineLowest' as const, baseline }
+  return { kind: 'reduction' as const, baseline, lowest }
 }
