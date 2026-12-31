@@ -44,7 +44,7 @@ def authorize(authorization: str | None = Header(default=None)):
     # 提示：token 未配置或过短时关闭管理接口；错误凭据返回 401。
     if len(token) < 32:
         raise HTTPException(503, 'Admin access disabled: configure ECO_ADMIN_TOKEN with at least 32 characters')
-    # 面试：compare_digest 用于降低比较过程泄露 token 信息的风险。
+    # 提示：compare_digest 用于降低比较过程泄露 token 信息的风险。
     if not authorization or not hmac.compare_digest(authorization.encode(), ('Bearer ' + token).encode()):
         raise HTTPException(401, 'Administrator token required', headers={'WWW-Authenticate': 'Bearer'})
 

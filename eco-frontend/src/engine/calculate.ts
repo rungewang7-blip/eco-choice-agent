@@ -8,7 +8,7 @@ import type {
   CalculationResult
 } from './types'
 
-// 面试：这是纯计算函数；不访问界面、数据库或网络。
+// 提示：这是纯计算函数；不访问界面、数据库或网络。
 export function calculateScenario(
   scenario: ScenarioItem[],
   referenceData: FactorsResponse

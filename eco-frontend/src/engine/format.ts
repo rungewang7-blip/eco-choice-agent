@@ -2,6 +2,10 @@
 import { toFactorQuantity } from './units'
 import type { CalculationItem, Factor } from './types'
 
+// 规格书第 7 节要求的免责声明原文，显示在每个结果旁边。
+export const DISCLAIMER = 'Results are estimates based on average emission factors and should not be ' +
+  'interpreted as a measurement of your actual carbon footprint.'
+
 export function formatEmission(value: number): string {
   if (!Number.isFinite(value) || value < 0) {
     throw new Error('Invalid emission value')
@@ -22,6 +26,15 @@ export function formatEmission(value: number): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2
   })
+}
+
+// 与参考值的差距，例如 "85% lower than"。只有真正为 0 时才显示 100% lower，
+// 其余接近 100% 的情况写成 more than 99%，避免四舍五入造成误解。
+export function describeDifference(percent: number): string {
+  const rounded = Math.abs(Math.round(percent))
+  if (rounded === 0) return 'about the same as'
+  if (percent > 0) return `${rounded}% higher than`
+  return percent > -100 && rounded === 100 ? 'more than 99% lower than' : `${rounded}% lower than`
 }
 
 // Iteration 2 增量 B：生成一行“这个数字怎么算的”，例如

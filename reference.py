@@ -35,7 +35,7 @@ def validate(row):
     url = urlparse(result['sourceUrl'])
     if url.scheme != 'https' or not url.hostname or url.username or url.password:
         raise ValueError('Source URL must be HTTPS')
-    # 面试：返回规范化后的副本，因子和年份变为数字，不修改传入的 row。
+    # 提示：返回规范化后的副本，因子和年份变为数字，不修改传入的 row。
     result.update(kgCO2ePerUnit=value, sourceYear=year)
     return result
 
@@ -57,7 +57,7 @@ def import_csv(csv_path, db_path):
     # 在一个事务内处理旧数据迁移和新版本导入。
     with sqlite3.connect(db_path) as conn:
         # 提示：尽早申请写事务；发生异常时上下文会回滚事务。
-        # 面试：提前申请写锁；锁竞争仍可能发生，但不会等到首次写入才发现。
+        # 提示：提前申请写锁；锁竞争仍可能发生，但不会等到首次写入才发现。
         conn.execute('BEGIN IMMEDIATE')
         conn.execute('CREATE TABLE IF NOT EXISTS factor_sets (sequence INTEGER PRIMARY KEY, version TEXT UNIQUE NOT NULL, payload TEXT NOT NULL)')
         # 检查旧表结构，避免迁移时丢失既有因子。
@@ -91,7 +91,7 @@ def import_csv(csv_path, db_path):
             conn.executemany('INSERT OR IGNORE INTO carbon_factors VALUES (?,?,?,?,?,?,?,?,?)',
                              [tuple(r[k] for k in FIELDS) for r in old_rows])
         # 写入版本记录及其全部因子。
-        # 面试：version 有唯一约束，重复版本会报错，不能静默覆盖。
+        # 提示：version 有唯一约束，重复版本会报错，不能静默覆盖。
         conn.execute('INSERT INTO factor_sets(version,payload) VALUES (?,?)', (version, json.dumps(rows)))
         conn.executemany('INSERT INTO carbon_factors VALUES (?,?,?,?,?,?,?,?,?)',
                          [tuple(r[k] for k in FIELDS) for r in rows])
@@ -113,5 +113,5 @@ def factors(db_path, version=None):
         rows = conn.execute('SELECT ' + ','.join(FIELDS) + ' FROM carbon_factors WHERE factorVersion=? ORDER BY id', (row[0],)).fetchall()
     if not rows:
         raise sqlite3.DatabaseError('Factor set has no rows')
-    # 面试：读取后再次校验，数据库被手动改坏时不会直接输出无效因子。
+    # 提示：读取后再次校验，数据库被手动改坏时不会直接输出无效因子。
     return [validate(dict(zip(FIELDS, r))) for r in rows]

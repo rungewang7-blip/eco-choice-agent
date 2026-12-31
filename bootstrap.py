@@ -14,7 +14,7 @@ def bootstrap(db_path=None):
     try:
         return import_csv(DATA / 'factors.csv', path)
     # 重复导入时只接受内容完全一致的已有版本。
-    # 面试：捕获重复版本后还要核对内容；并非所有完整性错误都直接忽略。
+    # 提示：捕获重复版本后还要核对内容；并非所有完整性错误都直接忽略。
     except sqlite3.IntegrityError:
         # Only an identical, already imported version is an acceptable no-op.
         with (DATA / 'factors.csv').open(encoding='utf-8-sig', newline='') as stream:

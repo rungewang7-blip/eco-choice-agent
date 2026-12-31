@@ -22,7 +22,7 @@ import {
   toDatasets,
   toggleSelection
 } from './engine/comparison'
-import { formatEmission } from './engine/format'
+import { DISCLAIMER, formatEmission } from './engine/format'
 import type { BenchmarkResponse, ComparisonEntry, FactorsResponse, SavedScenario } from './engine/types'
 
 // 只注册用到的部分，减小打包体积
@@ -35,13 +35,16 @@ const benchmark = ref<BenchmarkResponse | null>(null)
 const loading = ref(true)
 const canvas = ref<HTMLCanvasElement | null>(null)
 
-onMounted(async () => {
+async function load() {
+  loading.value = true
   // 基准加载失败时仍然显示柱子，只是没有基准线。
   const [factors, reference] = await Promise.allSettled([getFactors(), getBenchmark()])
   if (factors.status === 'fulfilled') referenceData.value = factors.value
   if (reference.status === 'fulfilled') benchmark.value = reference.value
   loading.value = false
-})
+}
+
+onMounted(load)
 
 // 全部可以比较的场景
 const comparable = computed<ComparisonEntry[]>(() => {
@@ -167,7 +170,10 @@ onBeforeUnmount(() => chart?.destroy())
     <h2>Compare scenarios</h2>
 
     <p v-if="loading">Loading comparison...</p>
-    <p v-else-if="!referenceData" role="alert">Failed to load carbon factors</p>
+    <template v-else-if="!referenceData">
+      <p role="alert">Failed to load carbon factors</p>
+      <button type="button" @click="load">Try again</button>
+    </template>
 
     <template v-else>
       <fieldset>
@@ -226,6 +232,7 @@ onBeforeUnmount(() => chart?.destroy())
             <template v-for="entry in recalculated" :key="entry.id">
               {{ entry.name }} was saved with {{ entry.savedFactorVersion }} and has been recalculated.
             </template>
+            {{ DISCLAIMER }}
           </small>
         </p>
       </template>

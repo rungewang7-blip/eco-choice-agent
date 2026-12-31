@@ -16,7 +16,7 @@ IMMUTABLE = 'public, max-age=31536000, immutable'
 
 
 # 返回带 ETag 的 JSON；浏览器带回相同 ETag 时返回 304，不重复传数据。
-# 面试：ETag 是内容的哈希，内容不变哈希就不变；W/ 表示弱校验，允许 gzip 压缩后仍然匹配。
+# 提示：ETag 是内容的哈希，内容不变哈希就不变；W/ 表示弱校验，允许 gzip 压缩后仍然匹配。
 def cached_json(request, data, cache_control):
     body = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode('utf-8')
     etag = 'W/"' + hashlib.sha256(body).hexdigest()[:32] + '"'
@@ -33,7 +33,7 @@ def create_app(db_path=None, admin_data_dir=None):
     # 提示：优先使用传入路径；否则读取环境变量或默认路径，便于测试隔离。
     database = db_path or os.getenv('ECO_DB', str(Path(__file__).parent / 'eco.db'))
     # 配置允许访问公开 API 的浏览器来源。
-    # 面试：CORS 约束浏览器跨域访问，不是身份认证；管理接口另有 token 检查。
+    # 提示：CORS 约束浏览器跨域访问，不是身份认证；管理接口另有 token 检查。
     app.add_middleware(CORSMiddleware, allow_origins=os.getenv('CORS_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(','), allow_methods=['GET', 'POST', 'PUT', 'DELETE'], allow_headers=['Authorization', 'Content-Type'])
     from benchmark_admin import router
     app.include_router(router(admin_data_dir))
@@ -88,5 +88,5 @@ def create_app(db_path=None, admin_data_dir=None):
     return app
 
 
-# 面试：创建应用不会导入 CSV；初始化数据库需要显式运行 bootstrap。
+# 提示：创建应用不会导入 CSV；初始化数据库需要显式运行 bootstrap。
 app = create_app()

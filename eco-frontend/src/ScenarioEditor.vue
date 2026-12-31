@@ -7,7 +7,7 @@ import { getBenchmark } from './api/benchmark'
 import { calculateReference, compareWithReference } from './engine/benchmark'
 import { suggestReductions } from './engine/suggestions'
 import { calculateScenario } from './engine/calculate'
-import { formatEmission, explainItem } from './engine/format'
+import { DISCLAIMER, describeDifference, formatEmission, explainItem } from './engine/format'
 import { conversionOf, convertQuantity, unitsFor } from './engine/units'
 import type {
   FactorsResponse,
@@ -35,8 +35,10 @@ const scenario = ref<ScenarioItem[]>((props.initialItems ?? []).map(item => ({ .
 const benchmark = ref<BenchmarkResponse | null>(null)
 
 // Load public factors from F1
-// 组件挂载后异步请求因子；finally 保证加载状态结束。
-onMounted(async () => {
+// 组件挂载后异步请求因子；失败时用户可以点 Try again 重新加载，不用刷新页面。
+async function load() {
+  loading.value = true
+  error.value = ''
 
   try {
     referenceData.value = await getFactors()
@@ -52,7 +54,9 @@ onMounted(async () => {
   } catch {
     benchmark.value = null
   }
-})
+}
+
+onMounted(load)
 
 // Available activities
 const factors = computed<Factor[]>(
@@ -206,7 +210,10 @@ const rows = computed(() =>
 
     <p v-if="loading">Loading carbon factors...</p>
 
-    <p v-else-if="error" role="alert">{{ error }}</p>
+    <template v-else-if="error">
+      <p role="alert">{{ error }}</p>
+      <button type="button" @click="load">Try again</button>
+    </template>
 
     <template v-else>
       <p>
@@ -296,6 +303,8 @@ const rows = computed(() =>
           <strong>Total:</strong> <span>{{ formatEmission(result.totalKgCO2e) }}</span> kgCO₂e
         </p>
 
+        <p><small>{{ DISCLAIMER }}</small></p>
+
         <h3>Category Breakdown</h3>
 
         <ul>
@@ -310,11 +319,7 @@ const rows = computed(() =>
           <h3>Compared with a reference resident</h3>
           <p>
             Your total is
-            <strong v-if="Math.round(comparison.percent) === 0">about the same as</strong>
-            <strong v-else>
-              {{ Math.abs(Math.round(comparison.percent)) }}%
-              {{ comparison.percent > 0 ? 'higher than' : 'lower than' }}
-            </strong>
+            <strong>{{ describeDifference(comparison.percent) }}</strong>
             the reference resident
             ({{ formatEmission(referenceResult.totalKgCO2e) }} kgCO₂e per person per year).
           </p>
