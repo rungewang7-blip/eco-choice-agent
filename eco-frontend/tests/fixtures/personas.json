@@ -1,7 +1,7 @@
 {
-  "note": "典型用户（personas）回归测试数据。借鉴 Nos Gestes Climat 的 personas 做法。预期值为手算结果（数量 × 因子），因子快照取自 data/factors.csv 2026-10-f1；因子换版本时须重新手算。",
+  "note": "典型用户（personas）回归测试数据。借鉴 Nos Gestes Climat 的 personas 做法。预期值为手算结果（数量 × 因子），因子快照取自 data/factors.csv 2026-12-f1；因子换版本时须重新手算。",
   "referenceData": {
-    "factorVersion": "2026-10-f1",
+    "factorVersion": "2026-12-f1",
     "factors": [
       {
         "id": "car",
@@ -12,7 +12,7 @@
         "source": "DESNZ 2025; direct emissions; UK proxy for Ireland",
         "sourceYear": 2025,
         "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "bus",
@@ -23,7 +23,7 @@
         "source": "DESNZ 2025; direct emissions; UK proxy for Ireland",
         "sourceYear": 2025,
         "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "rail",
@@ -34,7 +34,7 @@
         "source": "DESNZ 2025; direct emissions; UK proxy for Ireland",
         "sourceYear": 2025,
         "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "flight",
@@ -45,7 +45,7 @@
         "source": "DESNZ 2025; direct emissions; UK proxy for Ireland",
         "sourceYear": 2025,
         "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "paper",
@@ -56,7 +56,7 @@
         "source": "DESNZ 2025 material use; primary paper; tonnes divided by 1000",
         "sourceYear": 2025,
         "sourceUrl": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "electricity",
@@ -67,7 +67,7 @@
         "source": "SEAI 2025 provisional; domestic generation and losses; excludes imported generation emissions",
         "sourceYear": 2025,
         "sourceUrl": "https://www.seai.ie/data-and-insights/seai-statistics/conversion-factors",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "gas",
@@ -78,7 +78,7 @@
         "source": "SEAI 2025 provisional; combustion CO2 only",
         "sourceYear": 2025,
         "sourceUrl": "https://www.seai.ie/data-and-insights/seai-statistics/conversion-factors",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "beef",
@@ -89,7 +89,7 @@
         "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
         "sourceYear": 2018,
         "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "chicken",
@@ -100,7 +100,7 @@
         "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
         "sourceYear": 2018,
         "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "tofu",
@@ -111,7 +111,7 @@
         "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
         "sourceYear": 2018,
         "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "rice",
@@ -122,7 +122,7 @@
         "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
         "sourceYear": 2018,
         "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       },
       {
         "id": "vegetables",
@@ -133,7 +133,7 @@
         "source": "Poore and Nemecek 2018; global means processed by Our World in Data",
         "sourceYear": 2018,
         "sourceUrl": "https://ourworldindata.org/grapher/ghg-per-kg-poore",
-        "factorVersion": "2026-10-f1"
+        "factorVersion": "2026-12-f1"
       }
     ]
   },

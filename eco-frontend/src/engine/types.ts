@@ -15,6 +15,9 @@ export type FactorUnit =
   | 'passenger.km'
   | 'kWh'
 
+// F6：用户可以选的输入单位；g、ml、count 由 units.ts 换算成因子的单位
+export type InputUnit = FactorUnit | 'g' | 'ml' | 'count'
+
 // 3. One emission factor returned by F1
 // 类型只在编译时检查；API 返回内容仍可能需要运行时校验。
 export interface Factor {
@@ -40,7 +43,7 @@ export interface FactorsResponse {
 export interface ScenarioItem {
   factorId: string
   quantity: number
-  unit: FactorUnit
+  unit: InputUnit
 }
 
 // 6. One calculated activity result
@@ -48,7 +51,7 @@ export interface CalculationItem {
   factorId: string
   category: Category
   quantity: number
-  unit: FactorUnit
+  unit: InputUnit
   kgCO2e: number
 }
 
@@ -100,7 +103,7 @@ export interface Suggestion {
   index: number
   rule: SuggestionRule
   quantity: number
-  unit: FactorUnit
+  unit: InputUnit
   savingKg: number
 }
 

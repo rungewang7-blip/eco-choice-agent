@@ -2,6 +2,7 @@
 // 借鉴 Nos Gestes Climat 的“关键行动”：对当前场景逐项改一个活动，重新计算，取差值，
 // 按节省量排序取前几条。计算仍交给 calculate.ts，这里不新增计算公式。
 import { calculateScenario } from './calculate'
+import { unitsFor } from './units'
 import type { FactorsResponse, ScenarioItem, Suggestion, SuggestionRule } from './types'
 
 // 替换规则：数量不变，只换因子，所以节省量完全由有来源的因子决定，不含自定的百分比。
@@ -31,9 +32,12 @@ export function suggestReductions(
       const target = referenceData.factors.find(f => f.id === rule.to)
       if (rule.from !== item.factorId || !target) continue
 
+      // 两种食物都能按 g 或 kg 填，所以保留用户的单位；车程换成乘客公里时用目标因子的单位。
+      const unit = unitsFor(target).includes(item.unit) ? item.unit : target.unit
+
       // 只改这一项，其他活动保持不变，然后用同一个引擎重算。
       const changed = scenario.map((other, i) =>
-        i === index ? { factorId: target.id, quantity: item.quantity, unit: target.unit } : other
+        i === index ? { factorId: target.id, quantity: item.quantity, unit } : other
       )
       const savingKg = baseTotal - calculateScenario(changed, referenceData).totalKgCO2e
 

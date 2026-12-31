@@ -5,7 +5,7 @@ Data flow: validated CSV → SQLite → FastAPI → Vue.
 ## Behavior
 
 - `/factors` reads `carbon_factors` and returns `{factorVersion, factors}`.
-- `/catalog` returns food and item activity options. Both endpoints support `?version=2026-10-f1`.
+- `/catalog` returns food and item activity options. Both endpoints support `?version=2026-12-f1`.
 - `/benchmark` is a pinned, illustrative three-person household scenario, not an Irish national per-capita benchmark. It has `nationalBenchmarkReady=false` and `annualKgCO2e=null`.
 - Imports require nine CSV columns and reject missing sources, unknown units, non-positive or non-finite values, duplicate IDs, mixed versions and incorrect headers before writing any rows.
 - The primary key is `(factorVersion,id)`. Legacy single-version tables are retained as `carbon_factors_legacy`; valid rows migrate and unrelated tables remain intact.

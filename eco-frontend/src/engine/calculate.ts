@@ -1,4 +1,5 @@
 // 文件说明：计算引擎：被 ScenarioEditor 调用，使用 types.ts 定义的数据结构。
+import { toFactorQuantity } from './units'
 import type {
   Category,
   FactorsResponse,
@@ -45,11 +46,9 @@ export function calculateScenario(
       throw new Error('Unknown factor')
     }
 
-    // Check unit
-    // 数量单位必须与因子单位一致；此处没有自动单位换算。
-    if (activity.unit !== factor.unit) {
-      throw new Error('Wrong unit')
-    }
+    // Convert to the factor's unit
+    // F6：g、ml、个数先换算成因子的单位；不支持的单位会抛出 Wrong unit。
+    const factorQuantity = toFactorQuantity(activity.quantity, activity.unit, factor)
 
     // Check emission factor
     if (
@@ -60,8 +59,8 @@ export function calculateScenario(
     }
 
     // Calculate emissions
-    // 排放 = 输入数量 × 因子；输入应已对应所需统计周期，此处不自动年化。
-    const emission = activity.quantity * factor.kgCO2ePerUnit
+    // 排放 = 换算后的数量 × 因子；输入应已对应所需统计周期，此处不自动年化。
+    const emission = factorQuantity * factor.kgCO2ePerUnit
 
     // 有限数相乘也可能溢出为 Infinity，所以计算后再次检查。
     if (!Number.isFinite(emission)) {

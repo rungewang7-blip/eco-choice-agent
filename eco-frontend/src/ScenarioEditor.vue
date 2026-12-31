@@ -8,13 +8,14 @@ import { calculateReference, compareWithReference } from './engine/benchmark'
 import { suggestReductions } from './engine/suggestions'
 import { calculateScenario } from './engine/calculate'
 import { formatEmission, explainItem } from './engine/format'
+import { conversionOf, convertQuantity, unitsFor } from './engine/units'
 import type {
   FactorsResponse,
   BenchmarkResponse,
   Factor,
   ScenarioItem,
   ScenarioResult,
-  FactorUnit
+  InputUnit
 } from './engine/types'
 
 // F4：由 ScenarioManager 传入已保存的活动；输入有效时把改动通知外层保存。
@@ -66,7 +67,7 @@ function addActivity() {
   scenario.value.push({
     factorId: factor.id,
     quantity: 1,
-    unit: factor.unit
+    unit: unitsFor(factor)[0]!
   })
 }
 
@@ -76,7 +77,7 @@ function removeActivity(index: number) {
 }
 
 // Update selected factor and its unit
-// 切换因子时同步单位；原数量不会自动换算。
+// 换物品时：牛奶、鸡蛋改用 ml、个数；其他物品支持原单位就保留，否则用默认单位。原数量不变。
 function updateFactor(index: number, factorId: string) {
   const factor = factors.value.find(f => f.id === factorId)
   const item = scenario.value[index]
@@ -84,7 +85,18 @@ function updateFactor(index: number, factorId: string) {
   if (!factor || !item) return
 
   item.factorId = factor.id
-  item.unit = factor.unit
+  const units = unitsFor(factor)
+  if (conversionOf(factor) || !units.includes(item.unit)) item.unit = units[0]!
+}
+
+// F6：切换单位时换算数量，实际用量不变（0.2 kg → 200 g）
+function updateUnit(index: number, unit: InputUnit) {
+  const item = scenario.value[index]
+  const factor = item && factorOf(item.factorId)
+  if (!item || !factor) return
+
+  item.quantity = convertQuantity(item.quantity, item.unit, unit, factor)
+  item.unit = unit
 }
 
 // Update quantity
@@ -168,9 +180,24 @@ const suggestions = computed(() => {
   }
 })
 
-function unitOf(factorId: string): FactorUnit | '' {
-  return factors.value.find(f => f.id === factorId)?.unit ?? ''
+function factorOf(factorId: string): Factor | undefined {
+  return factors.value.find(f => f.id === factorId)
 }
+
+// F6：每个活动行要显示的单位选项、来源和换算说明
+const rows = computed(() =>
+  scenario.value.map(item => {
+    const factor = factorOf(item.factorId)
+    const conversion = factor && conversionOf(factor)
+    return {
+      item,
+      factor,
+      units: factor ? unitsFor(factor) : [],
+      // 只有用到换算时才显示说明
+      conversion: conversion?.unit === item.unit ? conversion : undefined
+    }
+  })
+)
 </script>
 
 <template>
@@ -191,7 +218,7 @@ function unitOf(factorId: string): FactorUnit | '' {
       <p><small>Enter yearly amounts for one person (for home energy, your share of the household).</small></p>
 
       <div
-        v-for="(item, index) in scenario"
+        v-for="({ item, factor, units, conversion }, index) in rows"
         :key="index"
         class="activity-row"
       >
@@ -201,18 +228,20 @@ function unitOf(factorId: string): FactorUnit | '' {
             :value="item.factorId"
             @change="updateFactor(index, ($event.target as HTMLSelectElement).value)"
           >
-            <option
-              v-for="factor in factors"
-              :key="factor.id"
-              :value="factor.id"
-            >
-              {{ factor.activity }} ({{ factor.category }})
-            </option>
+            <optgroup v-for="category in categories" :key="category.key" :label="category.label">
+              <option
+                v-for="option in factors.filter(f => f.category === category.key)"
+                :key="option.id"
+                :value="option.id"
+              >
+                {{ option.activity }}
+              </option>
+            </optgroup>
           </select>
         </label>
 
         <label>
-          Quantity per year ({{ unitOf(item.factorId) }})
+          Quantity per year ({{ item.unit }})
           <input
             type="number"
             min="0"
@@ -222,9 +251,29 @@ function unitOf(factorId: string): FactorUnit | '' {
           />
         </label>
 
+        <label v-if="units.length > 1" class="unit">
+          Unit
+          <select
+            :value="item.unit"
+            @change="updateUnit(index, ($event.target as HTMLSelectElement).value as InputUnit)"
+          >
+            <option v-for="unit in units" :key="unit" :value="unit">{{ unit }}</option>
+          </select>
+        </label>
+
         <button type="button" @click="removeActivity(index)">
           Remove
         </button>
+
+        <small v-if="factor" class="source">
+          Source: {{ factor.source }} ({{ factor.sourceYear }}) ·
+          <a :href="factor.sourceUrl" target="_blank" rel="noopener noreferrer">view source</a>
+          <template v-if="conversion">
+            <br />
+            {{ conversion.note }} ·
+            <a :href="conversion.sourceUrl" target="_blank" rel="noopener noreferrer">view source</a>
+          </template>
+        </small>
       </div>
 
       <button
@@ -340,6 +389,15 @@ label {
   gap: 6px;
 }
 
+.unit {
+  flex: 0 1 100px;
+}
+
+/* 来源说明单独占一行 */
+.source {
+  flex-basis: 100%;
+}
+
 /* 长选项不会把整行撑宽 */
 input,
 select {
@@ -416,7 +474,8 @@ li {
     align-items: stretch;
   }
 
-  label {
+  label,
+  .unit {
     flex: none;
   }
 

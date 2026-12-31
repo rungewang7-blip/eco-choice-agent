@@ -189,7 +189,7 @@ def test_original_table_migration_preserves_data(tmp_path):
         conn.execute('INSERT INTO carbon_factors VALUES (?,?,?,?,?,?,?,?,?)', tuple(old[k] for k in FIELDS))
     import_csv(DATA / 'factors.csv', path)
     assert factors(path, 'original') == [old]
-    assert factors(path)[0]['factorVersion'] == '2026-10-f1'
+    assert factors(path)[0]['factorVersion'] == '2026-12-f1'
     with sqlite3.connect(path) as conn:
         assert conn.execute('SELECT name FROM test').fetchone()[0] == 'keep'
         assert conn.execute('SELECT COUNT(*) FROM carbon_factors_legacy').fetchone()[0] == 1
@@ -199,7 +199,7 @@ def test_original_table_migration_preserves_data(tmp_path):
 def test_bootstrap_is_repeatable_but_rejects_changed_data(database):
     # 提示：assert 检查预期结果；pytest.raises 检查预期异常。
     from bootstrap import bootstrap
-    assert bootstrap(database) == '2026-10-f1'
+    assert bootstrap(database) == '2026-12-f1'
     with sqlite3.connect(database) as conn:
         conn.execute('UPDATE carbon_factors SET kgCO2ePerUnit=123')
     with pytest.raises(ValueError, match='differs'):

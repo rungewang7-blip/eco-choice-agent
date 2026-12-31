@@ -1,7 +1,7 @@
 {
   "status": "provisional",
   "label": "Illustrative three-person Irish household resident; not a national average",
-  "factorVersion": "2026-10-f1",
+  "factorVersion": "2026-12-f1",
   "scenario": {
     "inputs": {
       "transportMode": "car",
@@ -31,7 +31,7 @@
     "CO2-only home energy proxies and global food/UK transport factors retain the limitations in data-sources.md.",
     "An engine-derived annual reference value and engine parity verification are pending; no fabricated national total is published."
   ],
-  "benchmarkVersion": "2026-10-f1-candidate",
+  "benchmarkVersion": "2026-12-f1-candidate",
   "nationalBenchmarkReady": false,
   "annualKgCO2e": null,
   "assumptions": {
@@ -50,7 +50,7 @@
       "home",
       "items"
     ],
-    "method": "Use scenario.inputs with the existing client engine and GET /factors?version=2026-10-f1. No separate backend calculation engine.",
+    "method": "Use scenario.inputs with the existing client engine and GET /factors?version=2026-12-f1. No separate backend calculation engine.",
     "nationalComparisonAllowed": false
   }
 }
