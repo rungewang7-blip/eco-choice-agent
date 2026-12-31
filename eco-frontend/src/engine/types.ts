@@ -103,3 +103,20 @@ export interface Suggestion {
   unit: FactorUnit
   savingKg: number
 }
+
+// 12. F4：保存在场景里的结果；factorVersion 让旧结果在因子更新后仍可追溯
+export interface ScenarioResult {
+  totalKg: number
+  byCategory: Record<Category, number>
+  factorVersion: string
+}
+
+// 13. F4：一个已保存的场景（规格书第 6 节）；result 为 null 表示还没有输入过活动
+export interface SavedScenario {
+  id: number
+  name: string
+  createdAt: string
+  updatedAt: string
+  inputs: ScenarioItem[]
+  result: ScenarioResult | null
+}

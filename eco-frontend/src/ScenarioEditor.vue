@@ -1,7 +1,7 @@
 
 <script setup lang="ts">
 // 文件说明：单场景编辑器：获取因子，接收用户输入并调用计算和格式化函数。
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { getFactors } from './api/factors'
 import { getBenchmark } from './api/benchmark'
 import { benchmarkToScenario, compareWithReference } from './engine/benchmark'
@@ -13,8 +13,13 @@ import type {
   BenchmarkResponse,
   Factor,
   ScenarioItem,
+  ScenarioResult,
   FactorUnit
 } from './engine/types'
+
+// F4：由 ScenarioManager 传入已保存的活动；输入有效时把改动通知外层保存。
+const props = defineProps<{ initialItems?: ScenarioItem[] }>()
+const emit = defineEmits<{ change: [items: ScenarioItem[], result: ScenarioResult] }>()
 
 // F1 reference data
 const referenceData = ref<FactorsResponse | null>(null)
@@ -22,8 +27,8 @@ const loading = ref(true)
 const error = ref('')
 
 // User scenario stays in the browser
-// 场景保存在当前页面内存中；刷新后不保证保留。
-const scenario = ref<ScenarioItem[]>([])
+// 编辑的是副本；保存由外层的 ScenarioManager 负责。
+const scenario = ref<ScenarioItem[]>((props.initialItems ?? []).map(item => ({ ...item })))
 
 // Iteration 2 增量 C：公开的参考场景；加载失败只隐藏对比区，不影响计算器。
 const benchmark = ref<BenchmarkResponse | null>(null)
@@ -114,6 +119,16 @@ const result = computed(() => {
   }
 })
 
+// F4：活动改动后通知外层；输入无效时 result 为 null，不通知，保留上一次有效内容。
+watch(scenario, () => {
+  if (!result.value) return
+  emit('change', scenario.value.map(item => ({ ...item })), {
+    totalKg: result.value.totalKgCO2e,
+    byCategory: result.value.categoryTotals,
+    factorVersion: result.value.factorVersion
+  })
+}, { deep: true })
+
 // Display categories
 const categories = [
   { key: 'food', label: 'Food' },
@@ -168,8 +183,7 @@ function unitOf(factorId: string): FactorUnit | '' {
 
 <template>
   <main class="scenario-editor">
-    <h1>EcoChoice Carbon Calculator</h1>
-    <p>Create one scenario and calculate its carbon footprint.</p>
+    <p>Add activities to calculate this scenario's carbon footprint.</p>
 
     <p v-if="loading">Loading carbon factors...</p>
 
