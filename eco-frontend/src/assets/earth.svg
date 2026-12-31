@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 0 388 220">
+  <ellipse cx="186" cy="206" rx="152" ry="9" fill="#c9d9d2"/>
+  <!-- 左侧小树 -->
+  <path d="M62 204v-46" stroke="#6b4a35" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="62" cy="136" r="30" fill="#4dbc90"/>
+  <circle cx="44" cy="152" r="18" fill="#2f9e74"/>
+  <circle cx="80" cy="154" r="16" fill="#7fd3b1"/>
+  <!-- 右侧风车 -->
+  <g transform="translate(16)">
+  <path d="M300 204l3-92h4l3 92z" fill="#f7fbf9" stroke="#8fb5a6" stroke-width="2"/>
+  <g fill="#fff" stroke="#8fb5a6" stroke-width="2" stroke-linejoin="round">
+    <path d="M305 110l-5-44q5-12 10 0z"/>
+    <path d="M305 110l-5-44q5-12 10 0z" transform="rotate(120 305 110)"/>
+    <path d="M305 110l-5-44q5-12 10 0z" transform="rotate(240 305 110)"/>
+  </g>
+  <circle cx="305" cy="110" r="5" fill="#0c7b50"/>
+  </g>
+  <!-- 腿和手臂 -->
+  <g fill="none" stroke="#16302a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M162 180v22h-10M198 180v22h10"/>
+    <path d="M117 124Q98 122 98 98"/>
+    <path d="M243 128Q262 134 264 112"/>
+  </g>
+  <!-- 地球 -->
+  <clipPath id="g"><circle cx="180" cy="122" r="66"/></clipPath>
+  <circle cx="180" cy="122" r="66" fill="#8ed6e6"/>
+  <g clip-path="url(#g)" fill="#4dbc90">
+    <path d="M106 74q34-26 64-16 8 14-10 22t-20 18-34 6z"/>
+    <path d="M204 52q42 8 50 48-20 8-30-6t-22-14 2-28z"/>
+    <path d="M104 150q28-10 40 6t0 36l-40-4z"/>
+    <path d="M206 158q26-14 48-8v40h-52q-10-20 4-32z"/>
+  </g>
+  <!-- 脸 -->
+  <circle cx="160" cy="116" r="6" fill="#16302a"/>
+  <circle cx="200" cy="116" r="6" fill="#16302a"/>
+  <path d="M164 134q16 16 32 0" fill="none" stroke="#16302a" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="146" cy="130" r="7" fill="#f4a08a" opacity=".7"/>
+  <circle cx="214" cy="130" r="7" fill="#f4a08a" opacity=".7"/>
+  <!-- 头顶嫩芽 -->
+  <path d="M180 58V32" stroke="#0c7b50" stroke-width="5" stroke-linecap="round"/>
+  <path d="M180 36Q152 36 150 12q28-2 30 24z" fill="#4dbc90"/>
+  <path d="M180 32q0-24 28-26 2 26-28 26z" fill="#2f9e74"/>
+  <!-- 手里的叶子 -->
+  <path d="M98 98q-22-14-10-40 24 14 10 40z" fill="#2f9e74"/>
+</svg>

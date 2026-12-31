@@ -24,6 +24,7 @@
 | 2026-12-30 | Iteration 2 – F4 Scenario Manager | I asked Claude to implement F4 from the specification. I approved the design and the `idb` dependency before coding started. | Claude wrote the IndexedDB storage module, the scenario manager screen and the automated tests. |
 | 2026-12-31 | Iteration 2 – F4 Verification and Review | I asked Claude to audit the code versions, verify F4 and upload it to the `iteration-2` branch. I used ChatGPT to review the branch independently. | Claude ran the frontend, backend and browser checks on my Mac. ChatGPT confirmed that commit `e91b086` and the F4 code exist on GitHub. I confirmed the manual test of the running app. |
 | 2026-12-31 | Iteration 2 – F5 Scenario Comparison Chart | I asked Claude to plan F5 from the specification, covering factor versions, the four-scenario limit, the meaning of the reference line and the time period. I approved the plan and chose Chart.js, which is listed in the specification. | Claude wrote the comparison rules, the chart component and the automated tests. The reference line is an illustrative resident, so the national per-capita benchmark in the specification is still open. |
+| 2026-12-31 | Iteration 2 – Interface Style | I asked Claude to restyle the website after a reference I chose, the ClimateHero carbon calculator, and approved the result from screenshots. | Claude wrote the styles, an original illustration and a start button, and fixed headings that were unreadable in dark mode. No ClimateHero images, logo or text were copied. |
 
 ## Reflection on AI Use
 

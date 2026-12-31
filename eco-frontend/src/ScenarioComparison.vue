@@ -128,7 +128,7 @@ watch([entries, reference, canvas], () => {
       datasets: toDatasets(entries.value).map(dataset => ({
         ...dataset,
         maxBarThickness: 48,
-        borderColor: '#f5f7f8',
+        borderColor: '#fff',
         borderWidth: { top: 2 }
       }))
     },
@@ -163,7 +163,7 @@ onBeforeUnmount(() => chart?.destroy())
 </script>
 
 <template>
-  <section class="comparison">
+  <section class="comparison card">
     <h2>Compare scenarios</h2>
 
     <p v-if="loading">Loading comparison...</p>
@@ -236,24 +236,11 @@ onBeforeUnmount(() => chart?.destroy())
 </template>
 
 <style scoped>
-.comparison {
-  width: calc(100% - 48px);
-  max-width: 850px;
-  margin: 0 auto 40px;
-  padding: 20px;
-  box-sizing: border-box;
-  background: #f5f7f8;
-  border-radius: 8px;
-  font-family: Arial, sans-serif;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
 fieldset {
   margin: 16px 0;
   padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
 }
 
 label {
@@ -291,7 +278,7 @@ table {
 th,
 td {
   padding: 8px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border);
   text-align: right;
   overflow-wrap: normal;
 }
@@ -299,12 +286,5 @@ td {
 th:first-child {
   min-width: 90px;
   text-align: left;
-}
-
-@media (max-width: 600px) {
-  .comparison {
-    width: calc(100% - 32px);
-    padding: 16px;
-  }
 }
 </style>

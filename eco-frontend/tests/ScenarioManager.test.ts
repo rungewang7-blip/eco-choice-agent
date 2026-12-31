@@ -70,6 +70,17 @@ afterEach(() => {
 })
 
 describe('F4 ScenarioManager', () => {
+  it('start button creates the first scenario only when there is none', async () => {
+    await open()
+    await wrapper.find('a.start').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Add activity'))
+    expect(await listScenarios()).toHaveLength(1)
+
+    await wrapper.find('a.start').trigger('click')
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(await listScenarios()).toHaveLength(1)
+  })
+
   it('starts empty and does not create a scenario by itself', async () => {
     await open()
 

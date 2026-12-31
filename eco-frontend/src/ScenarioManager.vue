@@ -48,6 +48,11 @@ function create() {
   })
 }
 
+// 首屏按钮：还没有场景时直接建第一个；已有场景时只跳转，不新建。
+function start() {
+  if (!loading.value && scenarios.value.length === 0) return create()
+}
+
 function duplicate(id: number) {
   return run(async () => {
     currentId.value = await duplicateScenario(id)
@@ -86,9 +91,16 @@ function save(id: number, inputs: ScenarioItem[], result: ScenarioResult) {
 </script>
 
 <template>
-  <div class="scenario-manager">
+  <header class="banner">
+    <p class="bubble">Let's look at your everyday choices!</p>
+    <img src="./assets/earth.svg" alt="" width="388" height="220" />
     <h1>EcoChoice Carbon Calculator</h1>
+    <p>Add your yearly activities in four categories:</p>
+    <p><strong>Food</strong>, <strong>Transport</strong>, <strong>Home</strong> and <strong>Items</strong></p>
+    <a class="start" href="#my-scenarios" @click="start">Start calculating</a>
+  </header>
 
+  <div id="my-scenarios" class="card">
     <h2>My scenarios</h2>
     <p><small>Scenarios are saved automatically, only in this browser.</small></p>
 
@@ -110,8 +122,8 @@ function save(id: number, inputs: ScenarioItem[], result: ScenarioResult) {
       </ul>
 
       <div class="actions">
-        <button type="button" @click="create">New scenario</button>
-        <button v-if="scenarios.length" type="button" @click="removeAll">Delete all</button>
+        <button type="button" class="primary" @click="create">New scenario</button>
+        <button v-if="scenarios.length" type="button" class="danger" @click="removeAll">Delete all</button>
       </div>
 
       <div v-if="current" class="actions">
@@ -125,7 +137,7 @@ function save(id: number, inputs: ScenarioItem[], result: ScenarioResult) {
           />
         </label>
         <button type="button" @click="duplicate(current.id)">Duplicate</button>
-        <button type="button" @click="remove(current)">Delete</button>
+        <button type="button" class="danger" @click="remove(current)">Delete</button>
       </div>
     </template>
   </div>
@@ -142,13 +154,58 @@ function save(id: number, inputs: ScenarioItem[], result: ScenarioResult) {
 </template>
 
 <style scoped>
-.scenario-manager {
-  width: 100%;
-  max-width: 850px;
-  box-sizing: border-box;
-  margin: 40px auto 0;
-  padding: 24px 24px 0;
-  font-family: Arial, sans-serif;
+.banner {
+  padding: 32px 24px 48px;
+  text-align: center;
+}
+
+.banner img {
+  display: block;
+  width: 388px;
+  max-width: 100%;
+  height: auto;
+  margin: 12px auto 0;
+}
+
+.banner h1 {
+  margin: 12px 0;
+  line-height: 1.1;
+}
+
+/* 带小尾巴的对话气泡 */
+.bubble {
+  position: relative;
+  display: inline-block;
+  padding: 10px 18px;
+  color: var(--text-h);
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(13, 69, 52, 0.12);
+}
+
+.bubble::after {
+  position: absolute;
+  bottom: -9px;
+  left: calc(50% - 10px);
+  border: 10px solid transparent;
+  border-top-color: var(--card);
+  border-bottom: 0;
+  content: '';
+}
+
+.start {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 12px 28px;
+  font-weight: 600;
+  color: #fff;
+  text-decoration: none;
+  background: var(--brand);
+  border-radius: 8px;
+}
+
+.start:hover {
+  background: var(--brand-dark);
 }
 
 ul,
@@ -157,56 +214,42 @@ ul,
   flex-wrap: wrap;
   gap: 12px;
   align-items: end;
-  justify-content: center;
-  margin: 16px 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
 
 label {
   display: flex;
+  flex: 1 1 240px;
   flex-direction: column;
   gap: 6px;
 }
 
-input,
-button {
-  padding: 9px;
-  font-size: 14px;
-}
-
-button {
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-
-/* 当前场景用边框和粗体标出，不只靠颜色区分 */
+/* 当前场景用粗边框和粗体标出，不只靠颜色区分 */
 button[aria-pressed='true'] {
-  border: 2px solid currentColor;
-  font-weight: bold;
+  border-width: 2px;
+  font-weight: 800;
+  background: var(--bg);
 }
 
-/* 与 ScenarioEditor 相同的手机断点、字号和按钮高度 */
+button[aria-pressed='false'] {
+  font-weight: 400;
+  color: var(--text-h);
+  border-color: var(--control-border);
+}
+
 @media (max-width: 600px) {
-  .scenario-manager {
-    margin-top: 0;
-    padding: 16px 16px 0;
+  .banner {
+    padding: 20px 16px 32px;
   }
 
-  ul,
-  .actions {
-    justify-content: flex-start;
+  .banner img {
+    width: 270px;
   }
 
   label {
-    width: 100%;
-  }
-
-  input,
-  button {
-    min-height: 44px;
-    font-size: 16px;
-    box-sizing: border-box;
+    flex-basis: 100%;
   }
 }
 </style>

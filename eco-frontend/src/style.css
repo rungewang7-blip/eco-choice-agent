@@ -1,8 +1,13 @@
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
+  --text: #46574f;
+  --text-h: #16302a;
+  --bg: #edf8f4;
+  --card: #fff;
+  --brand: #0c7b50;
+  --brand-dark: #095f3e;
+  --danger: #a31b1b;
+  --control-border: #6f877e;
+  --border: #cfe0d9;
   --code-bg: #f4f3ec;
   --accent: #aa3bff;
   --accent-bg: rgba(170, 59, 255, 0.1);
@@ -17,9 +22,11 @@
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
-  color-scheme: light dark;
+  /* 目前只有浅色界面；声明 light 后，系统深色模式不会改动文字和控件颜色 */
+  color-scheme: light;
   color: var(--text);
-  background: var(--bg);
+  /* 参考图的浅绿到浅灰渐变 */
+  background: radial-gradient(circle at 30% 30vh, #f4fbf8, #dde6e2 120vw) no-repeat #dde6e2;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -27,26 +34,6 @@
 
   @media (max-width: 1024px) {
     font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
   }
 }
 
@@ -157,11 +144,7 @@ code {
 }
 
 #app {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
+  width: 100%;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -297,16 +280,102 @@ code {
 
 /* Iteration 2 移动端适配（阶段 1）：只在 600px 以下生效，桌面端不变。 */
 @media (max-width: 600px) {
-  /* 窄屏改为左对齐，去掉两侧竖线边框 */
-  #app {
-    text-align: left;
-    border-inline: none;
-  }
-
   /* 标题缩小；行高用无单位数值，换行时不会重叠 */
   h1 {
     font-size: 28px;
     line-height: 1.2;
     margin: 16px 0;
+  }
+}
+
+/* 整体风格：白色圆角卡片、绿色主按钮。颜色对比度按 WCAG AA（正文至少 4.5:1）选择。 */
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+.card {
+  width: calc(100% - 48px);
+  max-width: 850px;
+  margin: 0 auto 24px;
+  padding: 28px;
+  box-sizing: border-box;
+  background: var(--card);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(13, 69, 52, 0.12);
+  overflow-wrap: anywhere;
+}
+
+button {
+  min-height: 44px;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--brand);
+  background: var(--card);
+  border: 1px solid var(--brand);
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+button:hover:not(:disabled) {
+  background: var(--bg);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.primary {
+  color: #fff;
+  background: var(--brand);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--brand-dark);
+}
+
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+input:not([type='checkbox']),
+select {
+  min-height: 44px;
+  padding: 9px 12px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-h);
+  background: var(--card);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--brand);
+}
+
+:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+
+[role='alert'] {
+  color: var(--danger);
+}
+
+@media (max-width: 600px) {
+  .card {
+    width: calc(100% - 32px);
+    margin-bottom: 16px;
+    padding: 18px;
+    border-radius: 18px;
   }
 }

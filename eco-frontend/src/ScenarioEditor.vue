@@ -174,7 +174,7 @@ function unitOf(factorId: string): FactorUnit | '' {
 </script>
 
 <template>
-  <main class="scenario-editor">
+  <main class="scenario-editor card">
     <p>Add activities to calculate this scenario's carbon footprint.</p>
 
     <p v-if="loading">Loading carbon factors...</p>
@@ -229,6 +229,7 @@ function unitOf(factorId: string): FactorUnit | '' {
 
       <button
         type="button"
+        class="primary add"
         :disabled="factors.length === 0"
         @click="addActivity"
       >
@@ -242,9 +243,8 @@ function unitOf(factorId: string): FactorUnit | '' {
       <section v-if="result && !validationError">
         <h2>Calculation Results</h2>
 
-        <p>
-          <strong>Total:</strong>
-          {{ formatEmission(result.totalKgCO2e) }} kgCO₂e
+        <p class="total">
+          <strong>Total:</strong> <span>{{ formatEmission(result.totalKgCO2e) }}</span> kgCO₂e
         </p>
 
         <h3>Category Breakdown</h3>
@@ -318,13 +318,6 @@ function unitOf(factorId: string): FactorUnit | '' {
 </template>
 
 <style scoped>
-.scenario-editor {
-  max-width: 850px;
-  margin: 40px auto;
-  padding: 24px;
-  font-family: Arial, sans-serif;
-}
-
 .activity-row {
   display: flex;
   gap: 12px;
@@ -332,59 +325,81 @@ function unitOf(factorId: string): FactorUnit | '' {
   flex-wrap: wrap;
   margin: 16px 0;
   padding: 16px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+h2 {
+  margin-top: 20px;
 }
 
 label {
   display: flex;
+  flex: 1 1 220px;
   flex-direction: column;
   gap: 6px;
 }
 
+/* 长选项不会把整行撑宽 */
 input,
-select,
-button {
-  padding: 9px;
-  font-size: 14px;
+select {
+  width: 100%;
 }
 
-button {
-  cursor: pointer;
+.add {
+  width: 100%;
 }
 
 section {
   margin-top: 24px;
   padding: 20px;
-  background: #f5f7f8;
-  border-radius: 8px;
+  background: var(--bg);
+  border-radius: 16px;
 }
-/* 增量 C：对比区与上方结果分开，长说明在窄屏上自动换行 */
-.reference {
+
+section h2 {
+  margin-top: 0;
+}
+
+.total span {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--brand);
+}
+
+.reference,
+.suggestions,
+.explain {
   margin-top: 16px;
-  padding-top: 8px;
-  border-top: 1px solid #ddd;
-  overflow-wrap: anywhere;
+  padding: 16px;
+  background: var(--card);
+  border-radius: 14px;
 }
-/* 增量 D：建议列表保留序号，与上方结果分开 */
-.suggestions {
-  margin-top: 16px;
-  padding-top: 8px;
-  border-top: 1px solid #ddd;
-  overflow-wrap: anywhere;
+
+h3 {
+  margin: 16px 0 8px;
 }
+
+.reference h3,
+.suggestions h3 {
+  margin-top: 0;
+}
+
 .suggestions ol {
   padding-left: 20px;
 }
-/* 增量 B：长链接和长来源说明在窄屏上自动换行 */
-.explain {
-  margin-top: 16px;
-  overflow-wrap: anywhere;
-}
+
 summary {
   cursor: pointer;
+  font-weight: 600;
+  color: var(--brand);
 }
-/* Remove category list bullet points */
+
+a {
+  color: var(--brand);
+}
+
 ul {
   list-style: none;
   padding: 0;
@@ -393,27 +408,16 @@ ul {
 li {
   margin: 8px 0;
 }
-/* Iteration 2 移动端适配（阶段 1）：600px 以下改为纵向排列 */
-@media (max-width: 600px) {
-  .scenario-editor {
-    margin: 0 auto;
-    padding: 16px;
-  }
 
+/* 600px 以下改为纵向排列 */
+@media (max-width: 600px) {
   .activity-row {
     flex-direction: column;
     align-items: stretch;
   }
 
-  /* 控件占满整行；16px 字号避免 iOS 聚焦时自动放大；44px 便于手指点击 */
-  /* border-box 让 width: 100% 包含内边距和边框，不会超出卡片 */
-  input,
-  select,
-  button {
-    width: 100%;
-    min-height: 44px;
-    font-size: 16px;
-    box-sizing: border-box;
+  label {
+    flex: none;
   }
 
   section {
