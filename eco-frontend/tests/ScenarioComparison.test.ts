@@ -134,6 +134,22 @@ describe('F5 ScenarioComparison', () => {
     expect(wrapper.find('button.scale').exists()).toBe(false)
   })
 
+  it('summarises the result and switches between chart and table', async () => {
+    await show([saved(1, 1000), saved(2, 2000)])
+
+    // 162.72 是 325.44 的一半
+    expect(wrapper.find('.verdict').text()).toBe('Plan 1 is 50% lower than Plan 2, a difference of 162.72 kg CO₂e a year.')
+    const cards = wrapper.findAll('ul.summary li').map(card => card.text())
+    expect(cards[0]).toContain('Lowest')
+    expect(cards[1]).toContain('+162.72 kg')
+
+    const table = () => (wrapper.find('.table-wrap').element as HTMLElement).style.display
+    expect(table()).toBe('none')
+    await wrapper.findAll('.views button')[1]!.trigger('click')
+    expect(table()).toBe('')
+    expect(charts).toHaveLength(1)
+  })
+
   it('selects four scenarios at most and disables the fifth', async () => {
     await show([1, 2, 3, 4, 5].map(id => saved(id, 1000)))
 

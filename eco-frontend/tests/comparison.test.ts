@@ -4,6 +4,8 @@ import { calculateReference } from '../src/engine/benchmark'
 import {
   axisMaximum,
   canFitToBars,
+  extremes,
+  summarize,
   toComparisonEntry,
   toDatasets,
   toggleSelection
@@ -116,5 +118,42 @@ describe('F5 reference value', () => {
   it('is not available when the factor versions differ', () => {
     expect(calculateReference({ ...benchmark, factorVersion: 'other' }, referenceData)).toBeNull()
     expect(calculateReference(null, referenceData)).toBeNull()
+  })
+})
+
+describe('F5 summary below the chart', () => {
+  const entry = (id: number, inputs: ScenarioItem[]) => toComparisonEntry(
+    { id, name: `S${id}`, createdAt: '', updatedAt: '', inputs, result: null },
+    referenceData
+  )!
+  // 手算：10 kg 牛肉 994.8；5 kg 牛肉 497.4 + 开车 1000 km 162.72 = 660.12
+  const high = entry(1, [{ factorId: 'beef', quantity: 10, unit: 'kg' }])
+  const low = entry(2, [{ factorId: 'beef', quantity: 5, unit: 'kg' }, { factorId: 'car', quantity: 1000, unit: 'km' }])
+  const zero = entry(3, [{ factorId: 'beef', quantity: 0, unit: 'kg' }])
+
+  it('shows how much more each scenario emits than the lowest one', () => {
+    const [first, second] = summarize([high, low])
+    expect(first!.extraKg).toBeCloseTo(334.68, 6)
+    expect(first!.top).toEqual({ label: 'Food', percent: 100 })
+    expect(second!.extraKg).toBe(0)
+    // 497.4 / 660.12 = 75.35%
+    expect(second!.top!.percent).toBeCloseTo(75.35, 2)
+    expect(summarize([zero])[0]!.top).toBeNull()
+  })
+
+  it('names the lowest and the highest scenario', () => {
+    const result = extremes([high, low])!
+    expect(result.lowest.id).toBe(2)
+    expect(result.highest.id).toBe(1)
+    expect(result.differenceKg).toBeCloseTo(334.68, 6)
+    // -334.68 / 994.8 = -33.64%
+    expect(result.percent).toBeCloseTo(-33.64, 2)
+  })
+
+  it('has no verdict for one scenario or equal totals', () => {
+    expect(extremes([])).toBeNull()
+    expect(extremes([high])).toBeNull()
+    expect(extremes([high, { ...high, id: 9 }])).toBeNull()
+    expect(extremes([zero, { ...zero, id: 9 }])).toBeNull()
   })
 })

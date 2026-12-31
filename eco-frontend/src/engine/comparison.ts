@@ -64,3 +64,28 @@ export function canFitToBars(entries: ComparisonEntry[], reference: CalculationR
 export function axisMaximum(entries: ComparisonEntry[], reference: CalculationResult | null): number {
   return Math.max(reference?.totalKgCO2e ?? 0, ...entries.map(entry => entry.result.totalKgCO2e))
 }
+
+// 图下方卡片的数据：比最低的场景多多少，以及哪个类别最多（总量为 0 时没有）。
+export function summarize(entries: ComparisonEntry[]) {
+  const lowest = Math.min(...entries.map(entry => entry.result.totalKgCO2e))
+  return entries.map(entry => {
+    const { totalKgCO2e: total, categoryTotals } = entry.result
+    const top = [...CATEGORY_SERIES].sort((a, b) => categoryTotals[b.key] - categoryTotals[a.key])[0]!
+    return {
+      entry,
+      extraKg: total - lowest,
+      top: total > 0 ? { label: top.label, percent: categoryTotals[top.key] / total * 100 } : null
+    }
+  })
+}
+
+// 最低和最高的场景；不到两个场景、或总量都一样时没有结论，返回 null。
+export function extremes(entries: ComparisonEntry[]) {
+  const sorted = [...entries].sort((a, b) => a.result.totalKgCO2e - b.result.totalKgCO2e)
+  const lowest = sorted[0]
+  const highest = sorted[sorted.length - 1]
+  if (!lowest || !highest) return null
+  const differenceKg = highest.result.totalKgCO2e - lowest.result.totalKgCO2e
+  if (differenceKg <= 0) return null
+  return { lowest, highest, differenceKg, percent: -differenceKg / highest.result.totalKgCO2e * 100 }
+}

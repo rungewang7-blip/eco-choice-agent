@@ -19,11 +19,13 @@ import {
   CATEGORY_SERIES,
   axisMaximum,
   canFitToBars,
+  extremes,
+  summarize,
   toComparisonEntry,
   toDatasets,
   toggleSelection
 } from './engine/comparison'
-import { DISCLAIMER, formatEmission } from './engine/format'
+import { DISCLAIMER, describeDifference, formatEmission } from './engine/format'
 import type { BenchmarkResponse, ComparisonEntry, FactorsResponse, SavedScenario } from './engine/types'
 
 // 只注册用到的部分，减小打包体积
@@ -150,6 +152,10 @@ function referenceLine(totalKg: number): Plugin<'bar'> {
   }
 }
 
+const view = ref<'chart' | 'table'>('chart')
+const verdict = computed(() => extremes(entries.value))
+const summary = computed(() => summarize(entries.value))
+
 const shortName = (name: string) => name.length > 14 ? `${name.slice(0, 13)}…` : name
 
 let chart: Chart<'bar'> | undefined
@@ -215,7 +221,7 @@ onBeforeUnmount(() => chart?.destroy())
     <template v-else>
       <fieldset>
         <legend>Choose up to {{ MAX_COMPARED }} scenarios</legend>
-        <label v-for="scenario in scenarios" :key="scenario.id">
+        <label v-for="scenario in scenarios" :key="scenario.id" :class="{ chosen: selectedIds.includes(scenario.id) }">
           <input
             type="checkbox"
             :checked="selectedIds.includes(scenario.id)"
@@ -229,8 +235,14 @@ onBeforeUnmount(() => chart?.destroy())
       <template v-if="entries.length">
         <div class="chart-head">
           <h3>Annual Emissions per Person (kg CO₂e)</h3>
+          <div class="views" role="group" aria-label="Show as">
+            <button type="button" :aria-pressed="view === 'chart'" @click="view = 'chart'">Chart</button>
+            <button type="button" :aria-pressed="view === 'table'" @click="view = 'table'">Table</button>
+          </div>
+        </div>
+        <div v-if="canFit" v-show="view === 'chart'" class="scale-row">
           <!-- 也是按钮：键盘用户不能双击，可以按 Enter 切换 -->
-          <button v-if="canFit" type="button" class="scale" aria-live="polite" @click="toggleScale">
+          <button type="button" class="scale" aria-live="polite" @click="toggleScale">
             <Transition name="pop" mode="out-in">
               <span :key="String(isFitted)">
                 <strong>0 – {{ axisEnd.toLocaleString('en-US') }} kg</strong>
@@ -239,22 +251,11 @@ onBeforeUnmount(() => chart?.destroy())
             </Transition>
           </button>
         </div>
-        <div class="chart" :class="{ zoomable: canFit }" @click="onChartClick">
-          <canvas ref="canvas" role="img" aria-label="Stacked bar chart of the selected scenarios. The table below has the same values."></canvas>
+        <div v-show="view === 'chart'" class="chart" :class="{ zoomable: canFit }" @click="onChartClick">
+          <canvas ref="canvas" role="img" aria-label="Stacked bar chart of the selected scenarios. The Table view has the same values."></canvas>
         </div>
 
-        <p v-if="reference">
-          <small>
-            {{ isFitted ? 'Reference (above this chart)' : 'Dashed line' }}:
-            {{ formatEmission(reference.totalKgCO2e) }} kgCO₂e.
-            {{ benchmark?.label }} (status: {{ benchmark?.status }}).
-          </small>
-        </p>
-        <p v-else>
-          <small>No reference line: the reference is unavailable or uses a different factor version.</small>
-        </p>
-
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison values">
+        <div v-show="view === 'table'" class="table-wrap" tabindex="0" role="region" aria-label="Comparison values">
           <table>
             <thead>
               <tr>
@@ -275,15 +276,57 @@ onBeforeUnmount(() => chart?.destroy())
           </table>
         </div>
 
-        <p>
+        <p v-if="reference" v-show="view === 'chart'">
           <small>
-            All values use factor version {{ referenceData.factorVersion }} and yearly amounts.
-            <template v-for="entry in recalculated" :key="entry.id">
-              {{ entry.name }} was saved with {{ entry.savedFactorVersion }} and has been recalculated.
-            </template>
-            {{ DISCLAIMER }}
+            {{ isFitted ? 'Reference (above this chart)' : 'Dashed line' }}:
+            {{ formatEmission(reference.totalKgCO2e) }} kgCO₂e.
+            {{ benchmark?.label }} (status: {{ benchmark?.status }}).
           </small>
         </p>
+        <p v-else>
+          <small>No reference line: the reference is unavailable or uses a different factor version.</small>
+        </p>
+
+
+        <p v-if="verdict" class="verdict">
+          <strong>{{ verdict.lowest.name }}</strong> is
+          {{ describeDifference(verdict.percent) }}
+          <strong>{{ verdict.highest.name }}</strong>, a difference of
+          {{ formatEmission(verdict.differenceKg) }} kg CO₂e a year.
+        </p>
+        <p v-else-if="entries.length > 1" class="verdict">These scenarios have the same footprint.</p>
+
+        <ul class="summary">
+          <li v-for="{ entry, extraKg, top } in summary" :key="entry.id" :class="{ best: verdict && extraKg === 0 }">
+            <span class="name">{{ entry.name }}</span>
+            <span class="amount"><strong>{{ formatEmission(entry.result.totalKgCO2e) }}</strong> kg CO₂e</span>
+            <!-- 颜色与图表相同；准确数值在 Table 里，所以对读屏软件隐藏 -->
+            <span class="share" aria-hidden="true">
+              <template v-for="series in CATEGORY_SERIES" :key="series.key">
+                <i
+                  v-if="entry.result.categoryTotals[series.key] > 0"
+                  :style="{ flexGrow: entry.result.categoryTotals[series.key] / entry.result.totalKgCO2e, background: series.color }"
+                ></i>
+              </template>
+            </span>
+            <span class="detail">
+              <span v-if="top">{{ top.percent >= 99.5 && top.percent < 100 ? 'Over 99' : Math.round(top.percent) }}% {{ top.label }}</span>
+              <span v-else>No emissions</span>
+              <span v-if="verdict" class="badge">{{ extraKg === 0 ? 'Lowest' : `+${formatEmission(extraKg)} kg` }}</span>
+            </span>
+          </li>
+        </ul>
+
+        <details>
+          <summary>About this data</summary>
+          <p>All values use factor version {{ referenceData.factorVersion }} and yearly amounts for one person.</p>
+          <p v-for="entry in recalculated" :key="entry.id">
+            {{ entry.name }} was saved with {{ entry.savedFactorVersion }} and has been recalculated.
+          </p>
+          <p>The source of each activity is shown next to it in the scenario above.</p>
+        </details>
+
+        <p><small>{{ DISCLAIMER }}</small></p>
       </template>
 
       <p v-else>Select a scenario with at least one activity.</p>
@@ -292,25 +335,165 @@ onBeforeUnmount(() => chart?.destroy())
 </template>
 
 <style scoped>
+/* 场景选择：一排可以点的小标签 */
 fieldset {
-  margin: 16px 0;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 8px;
+  padding: 0;
 }
 
 label {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   min-height: 44px;
+  padding: 4px 16px 4px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
   cursor: pointer;
+}
+
+label.chosen {
+  color: var(--text-h);
+  background: var(--bg);
+  border-color: var(--brand);
+}
+
+label:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 input {
   flex: none;
   width: 20px;
   height: 20px;
+}
+
+/* Chart / Table 切换 */
+.views {
+  display: flex;
+  padding: 4px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+
+.views button {
+  padding: 6px 18px;
+  color: var(--text);
+  background: none;
+  border-color: transparent;
+}
+
+.views button[aria-pressed='true'] {
+  color: var(--text-h);
+  background: var(--card);
+  box-shadow: 0 1px 4px rgba(13, 69, 52, 0.2);
+}
+
+.scale-row {
+  margin-bottom: 8px;
+}
+
+/* 一句话结论 */
+.verdict {
+  margin: 24px 0 16px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.verdict strong {
+  color: var(--text-h);
+}
+
+/* 每个场景一张小卡片 */
+ul.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.summary li {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+ul.summary li.best {
+  background: var(--bg);
+  border-color: var(--brand);
+}
+
+.name {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.amount strong {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+.share {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: auto;
+}
+
+/* 很小的类别也至少看得见一点颜色 */
+.share i {
+  flex: 1 0 4px;
+  border-radius: 2px;
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.badge {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.best .badge {
+  color: var(--brand);
+}
+
+details {
+  margin: 16px 0;
+}
+
+details p {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+details summary {
+  padding: 8px 0;
+  font-weight: 600;
+  color: var(--brand);
+  cursor: pointer;
 }
 
 /* Chart.js 按这个容器的大小画图 */
