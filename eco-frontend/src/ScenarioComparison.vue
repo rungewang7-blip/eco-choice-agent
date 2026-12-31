@@ -18,6 +18,7 @@ import {
   MAX_COMPARED,
   CATEGORY_SERIES,
   axisMaximum,
+  isReferenceOffScale,
   toComparisonEntry,
   toDatasets,
   toggleSelection
@@ -87,6 +88,13 @@ const reference = computed(() =>
   referenceData.value ? calculateReference(benchmark.value, referenceData.value) : null
 )
 
+// 场景远小于参考值时默认不画基准线，让柱子看得清；用户可以点按钮切换。
+const offScale = computed(() => isReferenceOffScale(entries.value, reference.value))
+const showFullScale = ref(false)
+const drawnReference = computed(() =>
+  offScale.value && !showFullScale.value ? null : reference.value
+)
+
 // 保存时用的因子版本和现在不同的场景
 const recalculated = computed(() =>
   entries.value.filter(entry =>
@@ -119,7 +127,7 @@ const shortName = (name: string) => name.length > 14 ? `${name.slice(0, 13)}…`
 let chart: Chart<'bar'> | undefined
 
 // 数据变化后重画；flush: 'post' 保证 canvas 已经在页面上
-watch([entries, reference, canvas], () => {
+watch([entries, drawnReference, canvas], () => {
   chart?.destroy()
   chart = undefined
   if (!canvas.value) return
@@ -144,7 +152,7 @@ watch([entries, reference, canvas], () => {
         y: {
           stacked: true,
           beginAtZero: true,
-          suggestedMax: axisMaximum(entries.value, reference.value),
+          suggestedMax: axisMaximum(entries.value, drawnReference.value),
           title: { display: true, text: 'kg CO₂e per year' }
         }
       },
@@ -158,7 +166,7 @@ watch([entries, reference, canvas], () => {
         }
       }
     },
-    plugins: reference.value ? [referenceLine(reference.value.totalKgCO2e)] : []
+    plugins: drawnReference.value ? [referenceLine(drawnReference.value.totalKgCO2e)] : []
   })
 }, { flush: 'post' })
 
@@ -167,7 +175,7 @@ onBeforeUnmount(() => chart?.destroy())
 
 <template>
   <section class="comparison card">
-    <h2>Compare scenarios</h2>
+    <h2>Compare Scenarios</h2>
 
     <p v-if="loading">Loading comparison...</p>
     <template v-else-if="!referenceData">
@@ -190,14 +198,19 @@ onBeforeUnmount(() => chart?.destroy())
       </fieldset>
 
       <template v-if="entries.length">
-        <h3>kg CO₂e per person per year</h3>
+        <h3>Annual Emissions per Person (kg CO₂e)</h3>
         <div class="chart">
           <canvas ref="canvas" role="img" aria-label="Stacked bar chart of the selected scenarios. The table below has the same values."></canvas>
         </div>
 
+        <button v-if="offScale" type="button" @click="showFullScale = !showFullScale">
+          {{ showFullScale ? 'Fit chart to my scenarios' : 'Show reference line' }}
+        </button>
+
         <p v-if="reference">
           <small>
-            Dashed line: {{ formatEmission(reference.totalKgCO2e) }} kgCO₂e.
+            {{ drawnReference ? 'Dashed line' : 'Reference (above this chart)' }}:
+            {{ formatEmission(reference.totalKgCO2e) }} kgCO₂e.
             {{ benchmark?.label }} (status: {{ benchmark?.status }}).
           </small>
         </p>

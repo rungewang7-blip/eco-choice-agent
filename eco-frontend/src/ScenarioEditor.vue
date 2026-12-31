@@ -316,7 +316,7 @@ const rows = computed(() =>
         </ul>
 
         <div v-if="referenceResult && comparison" class="reference">
-          <h3>Compared with a reference resident</h3>
+          <h3>Compared with a Reference Resident</h3>
           <p>
             Your total is
             <strong>{{ describeDifference(comparison.percent) }}</strong>
@@ -340,7 +340,7 @@ const rows = computed(() =>
         </div>
 
         <div v-if="suggestions.length" class="suggestions">
-          <h3>Top ways to reduce</h3>
+          <h3>Top Ways to Reduce</h3>
           <ol>
             <li v-for="suggestion in suggestions" :key="suggestion.index">
               {{ suggestion.rule.text }}

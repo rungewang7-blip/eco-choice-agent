@@ -80,18 +80,35 @@ afterEach(() => {
 
 describe('F5 ScenarioComparison', () => {
   it('gives Chart.js the engine output and draws the line at the reference value', async () => {
-    await show([saved(1, 1000), saved(2, 2000)])
+    await show([saved(1, 10000), saved(2, 20000)])
 
     expect(lastChart().type).toBe('bar')
     expect(lastChart().options.scales.x.stacked).toBe(true)
     expect(lastChart().options.scales.y.stacked).toBe(true)
     expect(lastChart().data.labels).toEqual(['Plan 1', 'Plan 2'])
-    // 手算：1000 × 0.16272 = 162.72；2000 × 0.16272 = 325.44
+    // 手算：10000 × 0.16272 = 1627.2；20000 × 0.16272 = 3254.4
     const transport = lastChart().data.datasets[1].data
-    expect(transport[0]).toBeCloseTo(162.72, 6)
-    expect(transport[1]).toBeCloseTo(325.44, 6)
+    expect(transport[0]).toBeCloseTo(1627.2, 6)
+    expect(transport[1]).toBeCloseTo(3254.4, 6)
     expect(drawnReferenceValue()).toBeCloseTo(6494.05, 1)
-    expect(wrapper.find('table').text()).toContain('325.44')
+    expect(wrapper.find('table').text()).toContain('3,254.4')
+    expect(wrapper.text()).not.toContain('Show reference line')
+  })
+
+  it('fits the axis to small scenarios and shows the line on request', async () => {
+    // 1000 × 0.16272 = 162.72，远小于参考值 6494.05
+    await show([saved(1, 1000)])
+    expect(lastChart().options.scales.y.suggestedMax).toBeCloseTo(162.72, 6)
+    expect(lastChart().plugins).toEqual([])
+    expect(wrapper.text()).toContain('Reference (above this chart): 6,494.05 kgCO₂e')
+
+    await wrapper.find('button').trigger('click')
+    expect(lastChart().options.scales.y.suggestedMax).toBeCloseTo(6494.05, 1)
+    expect(drawnReferenceValue()).toBeCloseTo(6494.05, 1)
+    expect(wrapper.text()).toContain('Dashed line: 6,494.05 kgCO₂e')
+
+    await wrapper.find('button').trigger('click')
+    expect(lastChart().plugins).toEqual([])
   })
 
   it('selects four scenarios at most and disables the fifth', async () => {
@@ -121,7 +138,7 @@ describe('F5 ScenarioComparison', () => {
   it('states the period, the meaning of the line and a changed factor version', async () => {
     await show([saved(1, 1000, 'old-version')])
 
-    expect(wrapper.text()).toContain('per person per year')
+    expect(wrapper.text()).toContain('Annual Emissions per Person (kg CO₂e)')
     expect(wrapper.text()).toContain('not a national average')
     expect(wrapper.text()).toContain('Plan 1 was saved with old-version and has been recalculated')
   })

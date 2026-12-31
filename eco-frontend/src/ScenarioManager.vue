@@ -101,7 +101,7 @@ function save(id: number, inputs: ScenarioItem[], result: ScenarioResult) {
   </header>
 
   <div id="my-scenarios" class="card">
-    <h2>My scenarios</h2>
+    <h2>My Scenarios</h2>
     <p><small>Scenarios are saved automatically, only in this browser.</small></p>
 
     <p v-if="error" role="alert">{{ error }}</p>

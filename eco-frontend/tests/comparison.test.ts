@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { calculateReference } from '../src/engine/benchmark'
 import {
   axisMaximum,
+  isReferenceOffScale,
   toComparisonEntry,
   toDatasets,
   toggleSelection
@@ -84,6 +85,27 @@ describe('F5 chart data', () => {
 
     expect(axisMaximum(entries, reference)).toBeCloseTo(6494.05, 1)
     expect(axisMaximum(entries, null)).toBeCloseTo(1157.52, 6)
+  })
+})
+
+describe('F5 chart scale', () => {
+  // 参考值 6494.05 的五分之一是 1298.81
+  const entry = (km: number) => [toComparisonEntry(
+    { id: 1, name: 'x', createdAt: '', updatedAt: '', inputs: [{ factorId: 'car', quantity: km, unit: 'km' }], result: null },
+    referenceData
+  )!]
+  const reference = calculateReference(benchmark, referenceData)
+
+  it.each([
+    [7900, true], // 1285.49 kg
+    [8000, false], // 1301.76 kg
+    [0, false]
+  ])('car %s km: reference off scale is %s', (km, expected) => {
+    expect(isReferenceOffScale(entry(km), reference)).toBe(expected)
+  })
+
+  it('is never off scale without a reference', () => {
+    expect(isReferenceOffScale(entry(1), null)).toBe(false)
   })
 })
 

@@ -54,7 +54,15 @@ export function toDatasets(entries: ComparisonEntry[]) {
   }))
 }
 
-// 纵轴要同时放得下最高的柱子和基准线。
+// 基准线超过最高柱子的 5 倍时，柱子会被压得几乎看不见，这时纵轴只按柱子的大小来定。
+export const MAX_REFERENCE_RATIO = 5
+
+export function isReferenceOffScale(entries: ComparisonEntry[], reference: CalculationResult | null): boolean {
+  const highest = axisMaximum(entries, null)
+  return reference !== null && highest > 0 && reference.totalKgCO2e > highest * MAX_REFERENCE_RATIO
+}
+
+// 纵轴要放得下最高的柱子；需要画基准线时，也要放得下基准线。
 export function axisMaximum(entries: ComparisonEntry[], reference: CalculationResult | null): number {
   return Math.max(reference?.totalKgCO2e ?? 0, ...entries.map(entry => entry.result.totalKgCO2e))
 }
