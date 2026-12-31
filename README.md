@@ -37,7 +37,7 @@ macOS or Linux:
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python bootstrap.py
-.venv/bin/python -m uvicorn main:app --port 8000
+.venv/bin/python -m uvicorn main:app --port 8000 --no-access-log
 ```
 
 Windows (PowerShell):
@@ -46,7 +46,7 @@ Windows (PowerShell):
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe bootstrap.py
-.venv\Scripts\python.exe -m uvicorn main:app --port 8000
+.venv\Scripts\python.exe -m uvicorn main:app --port 8000 --no-access-log
 ```
 
 `bootstrap.py` imports `data/factors.csv` into `eco.db`. Run it again whenever the factor version changes.

@@ -2,12 +2,13 @@
 <script setup lang="ts">
 // 文件说明：单场景编辑器：获取因子，接收用户输入并调用计算和格式化函数。
 import { ref, computed, onMounted, watch } from 'vue'
+import CalculationSteps from './CalculationSteps.vue'
 import { getFactors } from './api/factors'
 import { getBenchmark } from './api/benchmark'
 import { calculateReference, compareWithReference } from './engine/benchmark'
 import { suggestReductions } from './engine/suggestions'
 import { calculateScenario } from './engine/calculate'
-import { DISCLAIMER, describeDifference, formatEmission, explainItem } from './engine/format'
+import { DISCLAIMER, describeDifference, formatEmission } from './engine/format'
 import { conversionOf, convertQuantity, unitsFor } from './engine/units'
 import type {
   FactorsResponse,
@@ -152,14 +153,6 @@ const categories = [
   { key: 'home', label: 'Home' },
   { key: 'items', label: 'Items' }
 ] as const
-
-// Iteration 2 增量 B：每个活动的计算过程和数据来源（借鉴 Nos Gestes Climat 的“这个数字怎么算的”）。
-const explanations = computed(() =>
-  (result.value?.items ?? []).flatMap(item => {
-    const factor = factors.value.find(f => f.id === item.factorId)
-    return factor ? [{ text: explainItem(item, factor), factor }] : []
-  })
-)
 
 // Iteration 2 增量 C：用同一个计算引擎算出参考居民的结果。
 // 只有参考场景和当前因子是同一版本时才计算，避免拿不同版本的因子做比较。
@@ -353,19 +346,7 @@ const rows = computed(() =>
           </p>
         </div>
 
-        <details v-if="explanations.length" class="explain">
-          <summary>How is this calculated?</summary>
-          <ul>
-            <li v-for="(line, index) in explanations" :key="index">
-              {{ line.text }}
-              <br />
-              <small>
-                Source: {{ line.factor.source }} ({{ line.factor.sourceYear }}) ·
-                <a :href="line.factor.sourceUrl" target="_blank" rel="noopener noreferrer">view source</a>
-              </small>
-            </li>
-          </ul>
-        </details>
+        <CalculationSteps v-if="result.items.length" :result="result" :factors="factors" class="explain" />
       </section>
     </template>
   </main>
@@ -451,12 +432,6 @@ h3 {
 
 .suggestions ol {
   padding-left: 20px;
-}
-
-summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--brand);
 }
 
 a {

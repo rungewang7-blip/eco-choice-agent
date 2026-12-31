@@ -29,6 +29,7 @@
 | 2026-12-31 | Iteration 2 – Fixes | I reported a loading error while testing and asked Claude to fix the remaining small issues. | Claude added a "Try again" button, corrected the "100% lower" wording, showed the disclaimer from the specification next to the results, updated dependencies with known vulnerabilities and added regression tests. |
 | 2026-12-31 | Iteration 2 – Chart Scale and Headings | I noticed that small scenarios were almost invisible in the chart and that the headings used mixed capitalisation, and asked Claude to fix both. I rejected the first version (an extra button) and asked for a double-click zoom with a label showing the axis range. | Claude built the double-click zoom, which also works by double-tap and keyboard, and changed the headings to title case. |
 | 2026-12-31 | Iteration 2 – Rate Limiting and README | I approved adding slowapi, which is listed in the specification, and asked Claude to write the missing README. | Claude added a per-IP limit to the API with automated tests, and wrote the README. The run instructions were tested on a clean copy of the project. |
+| 2026-12-31 | Iteration 2 – Calculation Animation | I asked Claude to turn "How is this calculated?" into a step-by-step animation that shows the factor lookup and the calculation, and approved it from a preview. | Claude built the animation with CSS only, using the results of the existing calculation engine, and extended the automated tests. |
 
 ## Reflection on AI Use
 

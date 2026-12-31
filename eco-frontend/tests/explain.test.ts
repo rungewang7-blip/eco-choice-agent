@@ -63,6 +63,24 @@ describe('ScenarioEditor explanation', () => {
     expect(details.text()).toContain('10 passenger.km × 0.10385 kgCO₂e/passenger.km = 1.04 kgCO₂e')
     expect(details.text()).toContain('Source: DESNZ 2025 (2025)')
 
+    // 逐步过程：填的数量、查到的因子、相乘、加总
+    const steps = details.findAll('p.step').map(step => step.text())
+    expect(steps[0]).toContain('10 passenger.km')
+    expect(steps[1]).toContain('0.10385 per passenger.km')
+    expect(steps[2]).toContain('10 × 0.10385 = 1.04 kg CO₂e')
+    expect(steps[3]).toContain('1.04 kg CO₂e')
+
+    // 展开后开始播放
+    expect(details.find('.playing').exists()).toBe(false)
+    ;(details.element as HTMLDetailsElement).open = true
+    await details.trigger('toggle')
+    expect(details.find('.playing').exists()).toBe(true)
+    // 播完后停止，再点 Replay 重新播放
+    await details.find('.sum').trigger('animationend')
+    expect(details.find('.playing').exists()).toBe(false)
+    await details.find('.replay').trigger('click')
+    expect(details.find('.playing').exists()).toBe(true)
+
     const link = details.find('a')
     expect(link.attributes('href')).toBe('https://www.gov.uk/example')
     expect(link.attributes('target')).toBe('_blank')
