@@ -18,7 +18,7 @@ import {
   MAX_COMPARED,
   CATEGORY_SERIES,
   axisMaximum,
-  isReferenceOffScale,
+  canFitToBars,
   toComparisonEntry,
   toDatasets,
   toggleSelection
@@ -88,12 +88,38 @@ const reference = computed(() =>
   referenceData.value ? calculateReference(benchmark.value, referenceData.value) : null
 )
 
-// 场景远小于参考值时默认不画基准线，让柱子看得清；用户可以点按钮切换。
-const offScale = computed(() => isReferenceOffScale(entries.value, reference.value))
-const showFullScale = ref(false)
-const drawnReference = computed(() =>
-  offScale.value && !showFullScale.value ? null : reference.value
+// 默认纵轴包含基准线；双击图表后放大到柱子的大小，再双击恢复。
+const fitted = ref(false)
+const canFit = computed(() => canFitToBars(entries.value, reference.value))
+const isFitted = computed(() => fitted.value && canFit.value)
+const axisTarget = computed(() =>
+  axisMaximum(entries.value, isFitted.value ? null : reference.value)
 )
+// 图表实际显示的最大刻度，写在图旁边的提示里
+const axisEnd = ref(0)
+
+const media = (query: string) => window.matchMedia?.(query).matches ?? false
+const gesture = media('(pointer: coarse)') ? 'Double-tap' : 'Double-click'
+
+function toggleScale() {
+  if (!canFit.value) return
+  fitted.value = !fitted.value
+  if (!chart) return
+
+  // 只改刻度、不重建图表，柱子会平滑变化；系统设置了减少动画时直接切换
+  chart.options.animation = media('(prefers-reduced-motion: reduce)') ? false : { duration: 450 }
+  chart.options.scales!.y!.suggestedMax = axisTarget.value
+  chart.update()
+  axisEnd.value = chart.scales.y!.max
+}
+
+// 手机浏览器不一定触发 dblclick，所以自己判断两次点击的间隔
+let lastClick = -Infinity
+function onChartClick(event: MouseEvent) {
+  const isDouble = event.timeStamp - lastClick < 400
+  lastClick = isDouble ? -Infinity : event.timeStamp
+  if (isDouble) toggleScale()
+}
 
 // 保存时用的因子版本和现在不同的场景
 const recalculated = computed(() =>
@@ -109,6 +135,8 @@ function referenceLine(totalKg: number): Plugin<'bar'> {
     afterDatasetsDraw(chart) {
       const { ctx, chartArea, scales } = chart
       const y = scales.y!.getPixelForValue(totalKg)
+      // 放大后基准线在图的上方，不画
+      if (y < chartArea.top) return
       ctx.save()
       ctx.strokeStyle = '#444'
       ctx.lineWidth = 1.5
@@ -127,7 +155,7 @@ const shortName = (name: string) => name.length > 14 ? `${name.slice(0, 13)}…`
 let chart: Chart<'bar'> | undefined
 
 // 数据变化后重画；flush: 'post' 保证 canvas 已经在页面上
-watch([entries, drawnReference, canvas], () => {
+watch([entries, reference, canvas], () => {
   chart?.destroy()
   chart = undefined
   if (!canvas.value) return
@@ -152,7 +180,7 @@ watch([entries, drawnReference, canvas], () => {
         y: {
           stacked: true,
           beginAtZero: true,
-          suggestedMax: axisMaximum(entries.value, drawnReference.value),
+          suggestedMax: axisTarget.value,
           title: { display: true, text: 'kg CO₂e per year' }
         }
       },
@@ -166,8 +194,9 @@ watch([entries, drawnReference, canvas], () => {
         }
       }
     },
-    plugins: drawnReference.value ? [referenceLine(drawnReference.value.totalKgCO2e)] : []
+    plugins: reference.value ? [referenceLine(reference.value.totalKgCO2e)] : []
   })
+  axisEnd.value = chart.scales.y!.max
 }, { flush: 'post' })
 
 onBeforeUnmount(() => chart?.destroy())
@@ -198,18 +227,25 @@ onBeforeUnmount(() => chart?.destroy())
       </fieldset>
 
       <template v-if="entries.length">
-        <h3>Annual Emissions per Person (kg CO₂e)</h3>
-        <div class="chart">
+        <div class="chart-head">
+          <h3>Annual Emissions per Person (kg CO₂e)</h3>
+          <!-- 也是按钮：键盘用户不能双击，可以按 Enter 切换 -->
+          <button v-if="canFit" type="button" class="scale" aria-live="polite" @click="toggleScale">
+            <Transition name="pop" mode="out-in">
+              <span :key="String(isFitted)">
+                <strong>0 – {{ axisEnd.toLocaleString('en-US') }} kg</strong>
+                {{ gesture }} chart to {{ isFitted ? 'reset' : 'zoom in' }}
+              </span>
+            </Transition>
+          </button>
+        </div>
+        <div class="chart" :class="{ zoomable: canFit }" @click="onChartClick">
           <canvas ref="canvas" role="img" aria-label="Stacked bar chart of the selected scenarios. The table below has the same values."></canvas>
         </div>
 
-        <button v-if="offScale" type="button" @click="showFullScale = !showFullScale">
-          {{ showFullScale ? 'Fit chart to my scenarios' : 'Show reference line' }}
-        </button>
-
         <p v-if="reference">
           <small>
-            {{ drawnReference ? 'Dashed line' : 'Reference (above this chart)' }}:
+            {{ isFitted ? 'Reference (above this chart)' : 'Dashed line' }}:
             {{ formatEmission(reference.totalKgCO2e) }} kgCO₂e.
             {{ benchmark?.label }} (status: {{ benchmark?.status }}).
           </small>
@@ -282,6 +318,65 @@ input {
   position: relative;
   height: 320px;
   overflow: hidden;
+}
+
+/* manipulation：iPhone 双击图表时不会放大整个页面 */
+.zoomable {
+  cursor: zoom-in;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 8px;
+}
+
+.chart-head h3 {
+  margin: 0;
+}
+
+/* 当前坐标范围的小标签 */
+.scale {
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-h);
+  background: var(--bg);
+  border-color: var(--border);
+  border-radius: 999px;
+}
+
+.scale span {
+  display: inline-block;
+}
+
+.scale strong {
+  margin-right: 6px;
+  color: var(--brand);
+}
+
+.pop-enter-active,
+.pop-leave-active {
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-enter-active,
+  .pop-leave-active {
+    transition: none;
+  }
 }
 
 .table-wrap {

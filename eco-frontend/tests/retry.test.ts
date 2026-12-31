@@ -12,7 +12,7 @@ import personas from './fixtures/personas.json'
 import benchmark from '../../data/benchmark.json'
 
 vi.mock('chart.js', () => ({
-  Chart: class { static register() {} destroy() {} },
+  Chart: class { static register() {} destroy() {} scales = { y: { max: 1 } } },
   BarController: {}, BarElement: {}, CategoryScale: {}, LinearScale: {}, Legend: {}, Tooltip: {}
 }))
 

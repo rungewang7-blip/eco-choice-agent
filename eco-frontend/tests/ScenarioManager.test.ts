@@ -11,7 +11,7 @@ import { listScenarios, deleteAllScenarios } from '../src/storage/scenarios'
 
 // 对比图另有自己的测试；jsdom 不能画 canvas，这里用空的 Chart 代替。
 vi.mock('chart.js', () => ({
-  Chart: class { static register() {} destroy() {} },
+  Chart: class { static register() {} destroy() {} scales = { y: { max: 1 } } },
   BarController: {}, BarElement: {}, CategoryScale: {}, LinearScale: {}, Legend: {}, Tooltip: {}
 }))
 

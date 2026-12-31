@@ -16,9 +16,14 @@ vi.mock('chart.js', () => ({
   Chart: class {
     static register() {}
     destroy() {}
-    constructor(_canvas: unknown, config: unknown) {
+    update() {}
+    options: any
+    constructor(_canvas: unknown, config: any) {
+      this.options = config.options
       charts.push(config)
     }
+    // 真实的 Chart.js 会取整到刻度；这里直接返回要求的最大值
+    get scales() { return { y: { max: this.options.scales.y.suggestedMax } } }
   },
   BarController: {}, BarElement: {}, CategoryScale: {}, LinearScale: {}, Legend: {}, Tooltip: {}
 }))
@@ -58,7 +63,7 @@ function drawnReferenceValue() {
   const ctx = new Proxy({}, { get: () => () => {}, set: () => true })
   lastChart().plugins[0].afterDatasetsDraw({
     ctx,
-    chartArea: { left: 0, right: 100 },
+    chartArea: { left: 0, right: 100, top: 0 },
     scales: { y: { getPixelForValue } }
   })
   return (getPixelForValue.mock.calls as unknown[][])[0]![0]
@@ -92,23 +97,41 @@ describe('F5 ScenarioComparison', () => {
     expect(transport[1]).toBeCloseTo(3254.4, 6)
     expect(drawnReferenceValue()).toBeCloseTo(6494.05, 1)
     expect(wrapper.find('table').text()).toContain('3,254.4')
-    expect(wrapper.text()).not.toContain('Show reference line')
   })
 
-  it('fits the axis to small scenarios and shows the line on request', async () => {
+  it('zooms to the bars on a double click and back on the next one', async () => {
     // 1000 × 0.16272 = 162.72，远小于参考值 6494.05
     await show([saved(1, 1000)])
-    expect(lastChart().options.scales.y.suggestedMax).toBeCloseTo(162.72, 6)
-    expect(lastChart().plugins).toEqual([])
-    expect(wrapper.text()).toContain('Reference (above this chart): 6,494.05 kgCO₂e')
-
-    await wrapper.find('button').trigger('click')
-    expect(lastChart().options.scales.y.suggestedMax).toBeCloseTo(6494.05, 1)
-    expect(drawnReferenceValue()).toBeCloseTo(6494.05, 1)
+    const axis = () => lastChart().options.scales.y.suggestedMax
+    const scale = () => wrapper.find('button.scale').text()
+    const click = (timeStamp: number) => {
+      const event = new MouseEvent('click', { bubbles: true })
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp })
+      wrapper.find('.chart').element.dispatchEvent(event)
+      return flushPromises()
+    }
+    expect(axis()).toBeCloseTo(6494.05, 1)
     expect(wrapper.text()).toContain('Dashed line: 6,494.05 kgCO₂e')
+    expect(scale()).toContain('0 – 6,494')
 
-    await wrapper.find('button').trigger('click')
-    expect(lastChart().plugins).toEqual([])
+    // 单击、或两次点击相隔太久，都不切换
+    await click(1000)
+    await click(2000)
+    expect(axis()).toBeCloseTo(6494.05, 1)
+
+    await click(2200)
+    expect(axis()).toBeCloseTo(162.72, 6)
+    expect(wrapper.text()).toContain('Reference (above this chart): 6,494.05 kgCO₂e')
+    expect(charts).toHaveLength(1)
+
+    // 标签也是按钮，键盘用户可以切换
+    await wrapper.find('button.scale').trigger('click')
+    expect(axis()).toBeCloseTo(6494.05, 1)
+  })
+
+  it('offers no zoom when a bar is already higher than the reference', async () => {
+    await show([saved(1, 50000)])
+    expect(wrapper.find('button.scale').exists()).toBe(false)
   })
 
   it('selects four scenarios at most and disables the fifth', async () => {
